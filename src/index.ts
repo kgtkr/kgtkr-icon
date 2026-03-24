@@ -181,7 +181,7 @@ function createArm(namePrefix: "left" | "right") {
 
   const lowerBone = new THREE.Bone();
   lowerBone.name = `${namePrefix}LowerArm`;
-  lowerBone.position.x = 0.2 * direction;
+  lowerBone.position.set(0.2 * direction, 0, -0.01);
   upperBone.add(lowerBone);
   const lowerBoneIdx = addBone(lowerBone);
 
@@ -246,7 +246,7 @@ function createHand(namePrefix: "left" | "right") {
   const color = 0xffdca6;
   const bone = new THREE.Bone();
   bone.name = `${namePrefix}Hand`;
-  bone.position.x = direction * 0.3;
+  bone.position.set(direction * 0.3, 0, 0.01);
   const boneIdx = addBone(bone);
 
   const geometry = new THREE.SphereGeometry(0.1, 16);
@@ -292,7 +292,7 @@ function createLeg(namePrefix: "left" | "right") {
 
   const lowerLegBone = new THREE.Bone();
   lowerLegBone.name = `${namePrefix}LowerLeg`;
-  lowerLegBone.position.set(0, -0.3, 0);
+  lowerLegBone.position.set(0, -0.3, 0.01);
   upperLegBone.add(lowerLegBone);
   const lowerLegBoneIdx = addBone(lowerLegBone);
 
@@ -348,7 +348,7 @@ function createFoot(namePrefix: "left" | "right") {
 
   const bone = new THREE.Bone();
   bone.name = `${namePrefix}Foot`;
-  bone.position.set(0, -0.3, 0);
+  bone.position.set(0, -0.3, -0.01);
   const boneIdx = addBone(bone);
 
   const geometry = new THREE.BoxGeometry(0.2, 0.1, 0.3, 1, 8);
