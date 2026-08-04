@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kgtkr Icon Generator - Profile Icon</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: #ded8ce;
+    }
+
+    #controls {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+      background: rgba(20, 20, 25, 0.8);
+      backdrop-filter: blur(12px);
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .btn-success {
+      background: #059669;
+      border-color: #10b981;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="controls">
+    <button id="exportIconBtn" class="btn btn-success">📷 Export Icon PNG</button>
+    <button id="resetCamBtn" class="btn">🎯 Icon Camera Angle</button>
+    <button id="toggleAnimBtn" class="btn">🔄 Toggle Animation</button>
+    <a href="./index.html" class="btn">📦 VRM Exporter Page</a>
+  </div>
+  <script type="module" src="./src/icon.ts"></script>
+</body>
+
+</html>

@@ -3,7 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const enableBone = true;
 const debugBoneWeights: number | null = null; // ボーンウェイトの可視化デバッグ対象のインデックス
@@ -98,24 +98,27 @@ function createSphereCylinder({
   const topHeight = sphereTop ? radiusTop : 0;
   const bottomHeight = sphereBottom ? radiusBottom : 0;
   const cylinderHeight = height - topHeight - bottomHeight;
+  const radialSegments = 32;
 
   if (sphereTop) {
-    const geometry = new THREE.SphereGeometry(radiusTop, 16, 16);
+    const geometry = new THREE.SphereGeometry(radiusTop, radialSegments, radialSegments);
     geometry.translate(0, cylinderHeight / 2, 0);
     geometries.push(geometry);
   }
 
   geometries.push(
-    new THREE.CylinderGeometry(radiusTop, radiusBottom, cylinderHeight, 16, 16)
+    new THREE.CylinderGeometry(radiusTop, radiusBottom, cylinderHeight, radialSegments, radialSegments)
   );
 
   if (sphereBottom) {
-    const geometry = new THREE.SphereGeometry(radiusBottom, 16, 16);
+    const geometry = new THREE.SphereGeometry(radiusBottom, radialSegments, radialSegments);
     geometry.translate(0, -cylinderHeight / 2, 0);
     geometries.push(geometry);
   }
 
-  const geometry = mergeGeometries(geometries);
+  let geometry = mergeGeometries(geometries);
+  geometry = mergeVertices(geometry);
+  geometry.computeVertexNormals();
   geometry.translate(0, cylinderHeight / 2 + bottomHeight, 0);
 
   return geometry;
@@ -181,7 +184,7 @@ function createArm(namePrefix: "left" | "right") {
 
   const lowerBone = new THREE.Bone();
   lowerBone.name = `${namePrefix}LowerArm`;
-  lowerBone.position.set(0.2 * direction, 0, -0.01);
+  lowerBone.position.x = 0.2 * direction;
   upperBone.add(lowerBone);
   const lowerBoneIdx = addBone(lowerBone);
 
@@ -200,20 +203,15 @@ function createArm(namePrefix: "left" | "right") {
   const vertexCount = geometry.attributes.position.count;
   const position = geometry.attributes.position;
   for (let i = 0; i < vertexCount; i++) {
-    const x = position.getX(i) * direction;
-    const edge0 = -0.5;
-    const edge1 = -0.3;
-    const edge2 = 0.0;
+    skinIndices.push(upperBoneIdx, lowerBoneIdx, 0, 0);
 
-    if (x < edge1) {
-      skinIndices.push(shoulderBoneIdx, upperBoneIdx, 0, 0);
-      const weight = smoothstep(edge0, edge1, x);
-      skinWeights.push(1 - weight, weight, 0, 0);
-    } else {
-      skinIndices.push(upperBoneIdx, lowerBoneIdx, 0, 0);
-      const weight = smoothstep(edge1, edge2, x);
-      skinWeights.push(1 - weight, weight, 0, 0);
-    }
+    const x = position.getX(i) * direction;
+    const centerX = -0.2;
+    const threshold = 0.2;
+    const edge0 = centerX - threshold;
+    const edge1 = centerX + threshold;
+    const weight = smoothstep(edge0, edge1, x);
+    skinWeights.push(1 - weight, weight, 0, 0);
   }
 
   geometry.setAttribute(
@@ -246,7 +244,7 @@ function createHand(namePrefix: "left" | "right") {
   const color = 0xffdca6;
   const bone = new THREE.Bone();
   bone.name = `${namePrefix}Hand`;
-  bone.position.set(direction * 0.3, 0, 0.01);
+  bone.position.x = direction * 0.3;
   const boneIdx = addBone(bone);
 
   const geometry = new THREE.SphereGeometry(0.1, 16);
@@ -292,7 +290,7 @@ function createLeg(namePrefix: "left" | "right") {
 
   const lowerLegBone = new THREE.Bone();
   lowerLegBone.name = `${namePrefix}LowerLeg`;
-  lowerLegBone.position.set(0, -0.3, 0.01);
+  lowerLegBone.position.set(0, -0.3, 0);
   upperLegBone.add(lowerLegBone);
   const lowerLegBoneIdx = addBone(lowerLegBone);
 
@@ -348,7 +346,7 @@ function createFoot(namePrefix: "left" | "right") {
 
   const bone = new THREE.Bone();
   bone.name = `${namePrefix}Foot`;
-  bone.position.set(0, -0.3, -0.01);
+  bone.position.set(0, -0.3, 0);
   const boneIdx = addBone(bone);
 
   const geometry = new THREE.BoxGeometry(0.2, 0.1, 0.3, 1, 8);
