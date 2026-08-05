@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         icon: resolve(__dirname, "icon.html"),
+        textures: resolve(__dirname, "textures.html"),
       },
     },
   },

@@ -58,8 +58,8 @@ export function applyProfileIconPose(bones: CharacterBones) {
   body.upperChestBone.rotation.set(0.05, 0, 0);
 
   // 首と頭：カメラ（正面）を直視させるよう前傾補正
-  body.neckBone.rotation.set(0.35, 0, 0);
-  head.bone.rotation.set(0.15, 0, -0.35);
+  body.neckBone.rotation.set(0.15, 0, 0);
+  head.bone.rotation.set(-0.05, 0, -0.32);
 
   // 肩の回転をクリア（顎下へのメッシュ貫通を防止）
   armL.shoulderBone.rotation.set(0, 0, 0);
@@ -82,10 +82,10 @@ export function applyProfileIconPose(bones: CharacterBones) {
   // 左脚
   legL.upperLegBone.rotation.set(0.25, 0, -0.1);
   legL.lowerLegBone.rotation.set(-0.35, 0, 0);
-  footL.bone.rotation.set(0.1, 0, 0);
+  footL.bone.rotation.set(-0.8, 0.1, 0.1);
 
   // 右脚
   legR.upperLegBone.rotation.set(0.35, 0, 0.1);
   legR.lowerLegBone.rotation.set(-0.45, 0, 0);
-  footR.bone.rotation.set(0.1, 0, 0);
+  footR.bone.rotation.set(-0.8, 0.1, 0.1);
 }

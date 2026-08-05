@@ -21,14 +21,15 @@ export function createGearBackgroundCanvas(width = 1024, height = 1024): HTMLCan
   }
   ctx.putImageData(imgData, 0, 0);
 
-  // 歯車の中心同士を結ぶ細い設計図風接続線（reference.png のデザイン）
+  // 歯車の中心同士を結ぶ細い設計図風接続線
   const centers = [
-    { x: 220, y: 200 },
-    { x: 840, y: 220 },
-    { x: 700, y: 150 },
-    { x: 160, y: 720 },
-    { x: 540, y: 880 },
-    { x: 920, y: 680 },
+    { x: 0, y: 140 },
+    { x: 860, y: 220 },
+    { x: 700, y: 140 },
+    { x: 140, y: 640 },
+    { x: 480, y: 840 },
+    { x: 800, y: 560 },
+    { x: 930, y: 870 },
   ];
 
   ctx.strokeStyle = "rgba(165, 160, 145, 0.45)";
@@ -39,6 +40,7 @@ export function createGearBackgroundCanvas(width = 1024, height = 1024): HTMLCan
   ctx.lineTo(centers[2].x, centers[2].y);
   ctx.lineTo(centers[1].x, centers[1].y);
   ctx.lineTo(centers[5].x, centers[5].y);
+  ctx.lineTo(centers[6].x, centers[6].y);
   ctx.stroke();
 
   ctx.beginPath();
@@ -105,7 +107,7 @@ export function createGearBackgroundCanvas(width = 1024, height = 1024): HTMLCan
       }
     }
 
-    // 4本スポーク
+    // スポーク
     if (spokes > 0 && holeR > 0 && innerR > holeR * 1.2) {
       ctx.strokeStyle = strokeColor || fillColor;
       ctx.lineWidth = lineWidth;
@@ -121,19 +123,20 @@ export function createGearBackgroundCanvas(width = 1024, height = 1024): HTMLCan
     ctx.restore();
   }
 
-  // reference.png 正確配置：
   // 1. 左上（頭の後ろ）の大きな白い歯車
-  drawGear(220, 200, 360, 310, 75, 24, "rgba(245, 245, 245, 0.8)", "rgba(195, 195, 195, 0.9)", 6, 4);
+  drawGear(0, 140, 320, 270, 60, 24, "rgba(240, 238, 232, 0.8)", "rgba(195, 190, 180, 0.85)", 5, 4);
   // 2. 右上のオリーブ歯車
-  drawGear(840, 220, 300, 260, 55, 20, "rgba(125, 130, 115, 0.35)", "rgba(90, 95, 80, 0.55)", 5, 4);
+  drawGear(860, 220, 240, 200, 45, 20, "rgba(115, 115, 95, 0.32)", "rgba(80, 80, 65, 0.5)", 4, 4);
   // 3. 右上小歯車
-  drawGear(700, 150, 160, 135, 30, 16, "rgba(145, 140, 120, 0.3)", "rgba(105, 100, 80, 0.45)", 4, 4);
-  // 4. 左下歯車
-  drawGear(160, 720, 240, 210, 45, 18, "rgba(135, 125, 110, 0.35)", "rgba(95, 85, 70, 0.5)", 4, 4);
+  drawGear(700, 140, 130, 110, 25, 16, "rgba(130, 125, 105, 0.28)", "rgba(90, 85, 70, 0.45)", 3, 4);
+  // 4. 左下オリーブ歯車
+  drawGear(140, 640, 210, 175, 35, 18, "rgba(125, 120, 100, 0.35)", "rgba(85, 80, 65, 0.5)", 4, 4);
   // 5. 中央下ライトベージュ歯車
-  drawGear(540, 880, 340, 300, 65, 22, "rgba(225, 220, 210, 0.65)", "rgba(175, 170, 160, 0.8)", 5, 4);
-  // 6. 右下オリーブ歯車
-  drawGear(920, 680, 210, 180, 40, 16, "rgba(120, 115, 100, 0.3)", "rgba(85, 80, 65, 0.45)", 4, 4);
+  drawGear(480, 840, 310, 265, 55, 22, "rgba(225, 220, 210, 0.6)", "rgba(175, 170, 160, 0.75)", 5, 4);
+  // 6. 中右オリーブ歯車
+  drawGear(800, 560, 220, 185, 40, 18, "rgba(115, 110, 95, 0.3)", "rgba(80, 75, 60, 0.45)", 4, 4);
+  // 7. 右下オリーブ歯車
+  drawGear(930, 870, 160, 135, 30, 16, "rgba(120, 115, 95, 0.28)", "rgba(85, 80, 65, 0.45)", 3, 4);
 
   return canvas;
 }

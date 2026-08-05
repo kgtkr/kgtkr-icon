@@ -7,15 +7,10 @@ import { applyProfileIconPose } from "./pose";
 const scene = new THREE.Scene();
 scene.background = createGearBackgroundTexture();
 
-const camera = new THREE.PerspectiveCamera(
-  45,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  1000
-);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(1024, 1024, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
@@ -48,7 +43,7 @@ let isBoneAnimating = false;
 
 function setIconCamera() {
   // 正面カメラ。頭部（左上）〜足元（右下）が正方形枠に綺麗に配置されるよう調整
-  camera.position.set(0.05, 0.0, 2.05);
+  camera.position.set(0.05, 0.0, 2.75);
   controls.target.set(0.05, 0.0, 0);
   controls.update();
 }
@@ -86,21 +81,11 @@ animate();
 
 const exportIconBtn = document.getElementById("exportIconBtn");
 exportIconBtn?.addEventListener("click", () => {
-  const size = 1024;
-  renderer.setSize(size, size, false);
-  camera.aspect = 1;
-  camera.updateProjectionMatrix();
-
   renderer.render(scene, camera);
-
   const downloadLink = document.createElement("a");
   downloadLink.download = "kgtkr-icon.png";
   downloadLink.href = renderer.domElement.toDataURL("image/png");
   downloadLink.click();
-
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
 });
 
 const resetCamBtn = document.getElementById("resetCamBtn");
@@ -114,10 +99,4 @@ toggleAnimBtn?.addEventListener("click", () => {
   if (!isBoneAnimating) {
     applyProfileIconPose(character.characterBones);
   }
-});
-
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
 });

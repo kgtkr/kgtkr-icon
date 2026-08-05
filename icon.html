@@ -16,6 +16,17 @@
       overflow: hidden;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
       background-color: #ded8ce;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
     }
 
     #controls {
@@ -71,6 +82,7 @@
     <button id="resetCamBtn" class="btn">🎯 Icon Camera Angle</button>
     <button id="toggleAnimBtn" class="btn">🔄 Toggle Animation</button>
     <a href="./index.html" class="btn">📦 VRM Exporter Page</a>
+    <a href="./textures.html" class="btn">🎨 Textures Gallery</a>
   </div>
   <script type="module" src="./src/icon.ts"></script>
 </body>
