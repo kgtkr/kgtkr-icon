@@ -1,18 +1,10 @@
-import { resolve } from "path";
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+  plugins: [react()],
   server: {
     host: true, // 0.0.0.0 でバインドし、WSL2からWindowsホストへのアクセスを許可
     port: 5173,
-  },
-  build: {
-    rollupOptions: {
-      input: {
-        main: resolve(__dirname, "index.html"),
-        icon: resolve(__dirname, "icon.html"),
-        textures: resolve(__dirname, "textures.html"),
-      },
-    },
   },
 });
