@@ -972,7 +972,7 @@ export function buildCharacterModel({
     positionAttr.needsUpdate = true;
     geometry.computeVertexNormals();
 
-    geometry.scale(1.0, 1.08, 0.96);
+    geometry.scale(1.0, 1.04, 0.98);
     geometry.rotateY((Math.PI / 2) * 3);
 
     for (let i = 0; i < geometry.attributes.uv.count; i++) {

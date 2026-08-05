@@ -59,7 +59,7 @@ export function applyProfileIconPose(bones: CharacterBones) {
 
   // 首と頭：カメラ（正面）を直視させるよう前傾補正
   body.neckBone.rotation.set(0.15, 0, 0);
-  head.bone.rotation.set(-0.05, 0, -0.32);
+  head.bone.rotation.set(-0.05, 0.08, 0.0);
 
   // 肩の回転をクリア（顎下へのメッシュ貫通を防止）
   armL.shoulderBone.rotation.set(0, 0, 0);
