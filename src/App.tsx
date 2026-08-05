@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "wouter";
 import { ThreeViewer } from "./viewer";
 import { createGearBackgroundTexture } from "./background";
 import { buildCharacterModel, createFaceTextureAtlasCanvas } from "./model";
+import * as THREE from "three";
 import styles from "./App.module.css";
-
-type Tab = "exporter" | "icon" | "textures";
 
 interface TextureSource {
   title: string;
@@ -15,21 +15,25 @@ interface TextureSource {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>("exporter");
+  const [location] = useLocation();
   const [isBoneAnimating, setIsBoneAnimating] = useState(false);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<ThreeViewer | null>(null);
 
-  // Initialize and switch view in ThreeViewer
+  const isIconView = location === "/icon";
+  const isTexturesView = location === "/textures";
+  const viewMode = isTexturesView ? "textures" : isIconView ? "icon" : "exporter";
+
+  // Initialize and update view in ThreeViewer on location change
   useEffect(() => {
     if (!viewerRef.current && canvasContainerRef.current) {
       viewerRef.current = new ThreeViewer(canvasContainerRef.current);
     }
 
     if (viewerRef.current) {
-      viewerRef.current.switchView(activeTab);
+      viewerRef.current.switchView(viewMode);
     }
-  }, [activeTab]);
+  }, [viewMode]);
 
   // Sync animation state
   useEffect(() => {
@@ -50,7 +54,6 @@ export default function App() {
     viewerRef.current?.resetIconCamera();
   };
 
-  // Lazy generate texture list only when gallery tab is active
   const getTextureSources = (): TextureSource[] => {
     const tempCharacter = buildCharacterModel({ useStandardMaterial: true });
     return [
@@ -96,51 +99,48 @@ export default function App() {
 
   return (
     <div>
-      {/* Fixed Header */}
+      {/* Fixed Header Layout */}
       <div className={styles.header}>
         <div className={styles.titleArea}>
           <span className={styles.headerIcon}>
-            {activeTab === "exporter" ? "📦" : activeTab === "icon" ? "🖼️" : "🎨"}
+            {viewMode === "exporter" ? "📦" : viewMode === "icon" ? "🖼️" : "🎨"}
           </span>
           <h1 className={styles.headerTitle}>
-            {activeTab === "exporter"
+            {viewMode === "exporter"
               ? "Kgtkr VRM Exporter"
-              : activeTab === "icon"
+              : viewMode === "icon"
               ? "Kgtkr Icon Generator - Profile Icon"
               : "Generated Textures Gallery"}
           </h1>
         </div>
         <div className={styles.navBtns}>
-          <button
-            className={`${styles.btn} ${activeTab === "exporter" ? styles.btnActive : ""}`}
-            onClick={() => setActiveTab("exporter")}
-          >
-            📦 VRM Exporter
-          </button>
-          <button
-            className={`${styles.btn} ${activeTab === "icon" ? styles.btnActive : ""}`}
-            onClick={() => setActiveTab("icon")}
-          >
-            🖼️ Profile Icon
-          </button>
-          <button
-            className={`${styles.btn} ${activeTab === "textures" ? styles.btnActive : ""}`}
-            onClick={() => setActiveTab("textures")}
-          >
-            🎨 Textures Gallery
-          </button>
+          <Link href="/">
+            <button className={`${styles.btn} ${viewMode === "exporter" ? styles.btnActive : ""}`}>
+              📦 VRM Exporter
+            </button>
+          </Link>
+          <Link href="/icon">
+            <button className={`${styles.btn} ${viewMode === "icon" ? styles.btnActive : ""}`}>
+              🖼️ Profile Icon
+            </button>
+          </Link>
+          <Link href="/textures">
+            <button className={`${styles.btn} ${viewMode === "textures" ? styles.btnActive : ""}`}>
+              🎨 Textures Gallery
+            </button>
+          </Link>
         </div>
       </div>
 
-      {/* 3D Canvas (Always mounted to keep WebGL context, toggled via style.display) */}
+      {/* 3D Canvas Container */}
       <div
         ref={canvasContainerRef}
-        className={`${styles.canvasContainer} ${activeTab === "icon" ? styles.profileBackground : ""}`}
-        style={{ display: activeTab === "textures" ? "none" : "block" }}
+        className={`${styles.canvasContainer} ${isIconView ? styles.profileBackground : ""}`}
+        style={{ display: isTexturesView ? "none" : "block" }}
       />
 
       {/* Exporter Controls Overlay */}
-      {activeTab === "exporter" && (
+      {viewMode === "exporter" && (
         <div className={styles.controlsPanel}>
           <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleExportVRM}>
             📦 Export VRM
@@ -149,7 +149,7 @@ export default function App() {
       )}
 
       {/* Profile Icon Controls Overlay */}
-      {activeTab === "icon" && (
+      {viewMode === "icon" && (
         <div className={styles.controlsPanel}>
           <button className={`${styles.btn} ${styles.btnSuccess}`} onClick={handleExportIcon}>
             📷 Export Icon PNG
@@ -164,7 +164,7 @@ export default function App() {
       )}
 
       {/* Textures Gallery Container */}
-      {activeTab === "textures" && (
+      {viewMode === "textures" && (
         <div className={styles.container}>
           <div className={styles.grid}>
             {getTextureSources().map((src, index) => (
