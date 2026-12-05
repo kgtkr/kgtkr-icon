@@ -10,5 +10,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <Router base={base}>
       <App />
     </Router>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

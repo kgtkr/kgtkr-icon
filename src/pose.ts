@@ -70,7 +70,7 @@ export function applyProfileIconPose(bones: CharacterBones) {
   handL.bone.scale.set(0, 0, 0);
 
   // Right arm (viewer's left): flared outward below cheek with forearm folded behind head
-  armR.shoulderBone.rotation.set(0, -0.10, -0.04);
+  armR.shoulderBone.rotation.set(0, -0.1, -0.04);
   armR.upperBone.rotation.set(0.15, -0.22, -0.08);
   armR.lowerBone.rotation.set(-0.4, 0.55, -2.35);
   handR.bone.rotation.set(0, 0, 0);

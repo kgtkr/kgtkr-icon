@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CharacterBones } from "./pose";
 
 export const enableBone = true;
@@ -19,7 +18,7 @@ export const TextureKind = {
 export type TextureKind = keyof typeof TextureKind;
 export const TextureKinds = Object.keys(TextureKind) as TextureKind[];
 export const TextureKindToIndex: { [key in TextureKind]: number } = Object.fromEntries(
-  TextureKinds.map((k, i) => [k, i])
+  TextureKinds.map((k, i) => [k, i]),
 ) as { [key in TextureKind]: number };
 
 export class Part {
@@ -28,7 +27,7 @@ export class Part {
     public geometry: THREE.BufferGeometry,
     public material: THREE.Material | THREE.Material[],
     public position: THREE.Vector3,
-    public children: Part[] = []
+    public children: Part[] = [],
   ) {
     if (debugBoneWeights !== null) {
       this.material = new THREE.MeshBasicMaterial({
@@ -53,9 +52,10 @@ export class Part {
             this.geometry.morphAttributes.position &&
             this.geometry.morphAttributes.position.length > 0
           ) {
-            mesh.morphTargetInfluences = new Array(
-              this.geometry.morphAttributes.position.length
-            ).fill(0);
+            mesh.morphTargetInfluences = Array.from(
+              { length: this.geometry.morphAttributes.position.length },
+              () => 0,
+            );
           }
           meshes.push(mesh);
           return mesh;
@@ -92,7 +92,7 @@ export class Part {
     meshes: THREE.SkinnedMesh[],
     parentOffset: THREE.Vector3,
     targetGroup: THREE.Group,
-    ignoreOwnPosition = false
+    ignoreOwnPosition = false,
   ): void {
     const offset = ignoreOwnPosition
       ? parentOffset.clone()
@@ -532,13 +532,7 @@ export function createSneakerCanvas() {
   return canvas;
 }
 
-function drawEye(
-  blink: boolean,
-  g: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  flip = false
-) {
+function drawEye(blink: boolean, g: CanvasRenderingContext2D, x: number, y: number, flip = false) {
   g.save();
   g.translate(x, y);
   if (flip) {
@@ -764,7 +758,7 @@ export function buildCharacterModel({
   jacketTexture.colorSpace = THREE.SRGBColorSpace;
   jacketTexture.wrapS = THREE.RepeatWrapping;
   jacketTexture.wrapT = THREE.RepeatWrapping;
-  jacketTexture.offset.set(0.50, 0);
+  jacketTexture.offset.set(0.5, 0);
 
   const sleeveTexture = new THREE.CanvasTexture(createSleeveCanvas());
   sleeveTexture.colorSpace = THREE.SRGBColorSpace;
@@ -817,7 +811,10 @@ export function buildCharacterModel({
     for (let i = 0; i <= capSegs; i++) {
       const theta = (Math.PI / 2) * (i / capSegs) - Math.PI / 2;
       armPoints.push(
-        new THREE.Vector2(Math.max(0.0001, rWrist * Math.cos(theta)), rWrist + rWrist * Math.sin(theta))
+        new THREE.Vector2(
+          Math.max(0.0001, rWrist * Math.cos(theta)),
+          rWrist + rWrist * Math.sin(theta),
+        ),
       );
     }
     const midStart = rWrist;
@@ -835,8 +832,8 @@ export function buildCharacterModel({
       armPoints.push(
         new THREE.Vector2(
           Math.max(0.0001, rShoulder * Math.cos(theta)),
-          midEnd + rShoulder * Math.sin(theta)
-        )
+          midEnd + rShoulder * Math.sin(theta),
+        ),
       );
     }
     const geometry = createLatheFromProfile(armPoints, 48);
@@ -861,14 +858,8 @@ export function buildCharacterModel({
       }
     }
 
-    geometry.setAttribute(
-      "skinIndex",
-      new THREE.Uint16BufferAttribute(skinIndices, 4)
-    );
-    geometry.setAttribute(
-      "skinWeight",
-      new THREE.Float32BufferAttribute(skinWeights, 4)
-    );
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeights, 4));
 
     const material = useStandardMaterial
       ? new THREE.MeshStandardMaterial({ map: sleeveTexture, roughness: 0.58, metalness: 0.08 })
@@ -879,7 +870,7 @@ export function buildCharacterModel({
         `${namePrefix}Arm`,
         geometry,
         material,
-        new THREE.Vector3(0.56 * direction, 0.14, 0)
+        new THREE.Vector3(0.56 * direction, 0.14, 0),
       ),
       shoulderBone,
       upperBone,
@@ -897,11 +888,7 @@ export function buildCharacterModel({
 
     const fingerDefs: Array<{
       names: [string, string, string];
-      offsets: [
-        [number, number, number],
-        [number, number, number],
-        [number, number, number]
-      ];
+      offsets: [[number, number, number], [number, number, number], [number, number, number]];
     }> = [
       {
         names: [
@@ -989,14 +976,8 @@ export function buildCharacterModel({
       skinWeights.push(1, 0, 0, 0);
     }
 
-    geometry.setAttribute(
-      "skinIndex",
-      new THREE.Uint16BufferAttribute(skinIndices, 4)
-    );
-    geometry.setAttribute(
-      "skinWeight",
-      new THREE.Float32BufferAttribute(skinWeights, 4)
-    );
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeights, 4));
 
     const material = useStandardMaterial
       ? new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.02 })
@@ -1007,7 +988,7 @@ export function buildCharacterModel({
         `${namePrefix}Hand`,
         geometry,
         material,
-        new THREE.Vector3(0.05 * direction, 0, 0)
+        new THREE.Vector3(0.05 * direction, 0, 0),
       ),
       bone,
     };
@@ -1051,14 +1032,8 @@ export function buildCharacterModel({
       const weight = smoothstep(edge0, edge1, y);
       skinWeights.push(weight, 1 - weight, 0, 0);
     }
-    geometry.setAttribute(
-      "skinIndex",
-      new THREE.Uint16BufferAttribute(skinIndices, 4)
-    );
-    geometry.setAttribute(
-      "skinWeight",
-      new THREE.Float32BufferAttribute(skinWeights, 4)
-    );
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeights, 4));
     geometry.translate(0, 0.03, 0);
 
     const bodyMaterial = useStandardMaterial
@@ -1070,7 +1045,7 @@ export function buildCharacterModel({
         `${namePrefix}Leg`,
         geometry,
         bodyMaterial,
-        new THREE.Vector3(0.095 * direction, -0.74, 0)
+        new THREE.Vector3(0.095 * direction, -0.74, 0),
       ),
       upperLegBone,
       lowerLegBone,
@@ -1084,7 +1059,7 @@ export function buildCharacterModel({
     const boneIdx = addBone(bone);
 
     // Rounded plump slip-on Mii sneaker built from subdivided SphereGeometry
-    const geometry = new THREE.SphereGeometry(0.10, 24, 18);
+    const geometry = new THREE.SphereGeometry(0.1, 24, 18);
 
     const posAttr = geometry.attributes.position;
     const uvAttr = geometry.attributes.uv;
@@ -1095,9 +1070,9 @@ export function buildCharacterModel({
         let y = posAttr.getY(i);
         let z = posAttr.getZ(i);
 
-        const nx = x / 0.10;
-        const ny = y / 0.10;
-        const nz = z / 0.10;
+        const nx = x / 0.1;
+        const ny = y / 0.1;
+        const nz = z / 0.1;
 
         // Flatten bottom sole
         if (ny < -0.25) {
@@ -1150,26 +1125,15 @@ export function buildCharacterModel({
       skinIndices.push(boneIdx, 0, 0, 0);
       skinWeights.push(1, 0, 0, 0);
     }
-    geometry.setAttribute(
-      "skinIndex",
-      new THREE.Uint16BufferAttribute(skinIndices, 4)
-    );
-    geometry.setAttribute(
-      "skinWeight",
-      new THREE.Float32BufferAttribute(skinWeights, 4)
-    );
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeights, 4));
 
     const material = useStandardMaterial
       ? new THREE.MeshStandardMaterial({ map: sneakerTexture, roughness: 0.78, metalness: 0.02 })
       : new THREE.MeshBasicMaterial({ map: sneakerTexture });
 
     return {
-      part: new Part(
-        `${namePrefix}Foot`,
-        geometry,
-        material,
-        new THREE.Vector3(0, 0.01, 0.04)
-      ),
+      part: new Part(`${namePrefix}Foot`, geometry, material, new THREE.Vector3(0, 0.01, 0.04)),
       bone,
     };
   }
@@ -1197,15 +1161,8 @@ export function buildCharacterModel({
       const y = positionAttr.getY(i);
       const z = positionAttr.getZ(i);
       const normalizedY = y / headRadius;
-      const jawTaper = normalizedY < 0
-        ? 1.0 + normalizedY * 0.085
-        : 1.0 + normalizedY * 0.025;
-      positionAttr.setXYZ(
-        i,
-        x * jawTaper * 0.93,
-        y * 1.11,
-        z * jawTaper * 0.94
-      );
+      const jawTaper = normalizedY < 0 ? 1.0 + normalizedY * 0.085 : 1.0 + normalizedY * 0.025;
+      positionAttr.setXYZ(i, x * jawTaper * 0.93, y * 1.11, z * jawTaper * 0.94);
     }
     positionAttr.needsUpdate = true;
     geometry.computeVertexNormals();
@@ -1235,9 +1192,9 @@ export function buildCharacterModel({
       if (z > 0.1 && 0.42 <= u && u <= 0.58 && 0.62 <= vOriginal && vOriginal <= 0.78) {
         mouthVertexIndices.push(i);
         mouthVertexSet.add(i);
-      } else if (0.38 <= u && u <= 0.49 && 0.495 <= vOriginal && vOriginal <= 0.60) {
+      } else if (0.38 <= u && u <= 0.49 && 0.495 <= vOriginal && vOriginal <= 0.6) {
         rightEyeVertexSet.add(i);
-      } else if (0.51 <= u && u <= 0.62 && 0.495 <= vOriginal && vOriginal <= 0.60) {
+      } else if (0.51 <= u && u <= 0.62 && 0.495 <= vOriginal && vOriginal <= 0.6) {
         leftEyeVertexSet.add(i);
       }
     }
@@ -1245,9 +1202,7 @@ export function buildCharacterModel({
     // 口などのパーツを別のマテリアルで描画するために、ジオメトリをグループ分け
     geometry.clearGroups();
     const index = geometry.index;
-    const faceCount = index
-      ? index.count / 3
-      : geometry.attributes.position.count / 3;
+    const faceCount = index ? index.count / 3 : geometry.attributes.position.count / 3;
 
     const GROUP_FACE = 0;
     const GROUP_MOUTH = 1;
@@ -1270,7 +1225,11 @@ export function buildCharacterModel({
         mouthIndices.push(i0, i1, i2);
       } else if (leftEyeVertexSet.has(i0) && leftEyeVertexSet.has(i1) && leftEyeVertexSet.has(i2)) {
         leftEyeIndices.push(i0, i1, i2);
-      } else if (rightEyeVertexSet.has(i0) && rightEyeVertexSet.has(i1) && rightEyeVertexSet.has(i2)) {
+      } else if (
+        rightEyeVertexSet.has(i0) &&
+        rightEyeVertexSet.has(i1) &&
+        rightEyeVertexSet.has(i2)
+      ) {
         rightEyeIndices.push(i0, i1, i2);
       } else {
         faceIndices.push(i0, i1, i2);
@@ -1327,14 +1286,8 @@ export function buildCharacterModel({
       skinIndices.push(boneIdx, 0, 0, 0);
       skinWeights.push(1, 0, 0, 0);
     }
-    geometry.setAttribute(
-      "skinIndex",
-      new THREE.Uint16BufferAttribute(skinIndices, 4)
-    );
-    geometry.setAttribute(
-      "skinWeight",
-      new THREE.Float32BufferAttribute(skinWeights, 4)
-    );
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeights, 4));
 
     const createMat = (name: string) => {
       const mat = useStandardMaterial
@@ -1352,10 +1305,7 @@ export function buildCharacterModel({
     };
 
     const faceMaterial = createMat("headFaceMaterial");
-    faceMaterial.map!.offset.set(
-      0,
-      TextureKindToIndex["faceBase"] * (1 / TextureKinds.length)
-    );
+    faceMaterial.map!.offset.set(0, TextureKindToIndex["faceBase"] * (1 / TextureKinds.length));
     const mouthMaterial = createMat("headMouthMaterial");
     const leftEyeMaterial = createMat("headLeftEyeMaterial");
     const rightEyeMaterial = createMat("headRightEyeMaterial");
@@ -1366,7 +1316,7 @@ export function buildCharacterModel({
         "head",
         geometry,
         [faceMaterial, mouthMaterial, leftEyeMaterial, rightEyeMaterial],
-        new THREE.Vector3(0, 0.59, 0)
+        new THREE.Vector3(0, 0.59, 0),
       ),
       bone,
       faceMaterial,
@@ -1432,14 +1382,14 @@ export function buildCharacterModel({
     for (let i = 0; i <= collarSteps; i++) {
       const t = i / collarSteps;
       const y = 0.46 + t * 0.06;
-      const r = 0.140 + 0.010 * Math.sin(t * Math.PI);
+      const r = 0.14 + 0.01 * Math.sin(t * Math.PI);
       bodyPoints.push(new THREE.Vector2(r, y));
     }
     const shoulderSteps = 6;
     for (let i = 1; i <= shoulderSteps; i++) {
       const t = i / shoulderSteps;
       const y = 0.52 + 0.04 * Math.sin((t * Math.PI) / 2);
-      const r = Math.max(0.0001, 0.140 * Math.cos((t * Math.PI) / 2));
+      const r = Math.max(0.0001, 0.14 * Math.cos((t * Math.PI) / 2));
       bodyPoints.push(new THREE.Vector2(r, y));
     }
     const bodyGeometry = createLatheFromProfile(bodyPoints, 48);
@@ -1479,26 +1429,15 @@ export function buildCharacterModel({
       }
     }
 
-    bodyGeometry.setAttribute(
-      "skinIndex",
-      new THREE.Uint16BufferAttribute(skinIndices, 4)
-    );
-    bodyGeometry.setAttribute(
-      "skinWeight",
-      new THREE.Float32BufferAttribute(skinWeights, 4)
-    );
+    bodyGeometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
+    bodyGeometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeights, 4));
 
     const bodyMaterial = useStandardMaterial
       ? new THREE.MeshStandardMaterial({ map: jacketTexture, roughness: 0.58, metalness: 0.08 })
       : new THREE.MeshBasicMaterial({ map: jacketTexture });
 
     return {
-      part: new Part(
-        "body",
-        bodyGeometry,
-        bodyMaterial,
-        new THREE.Vector3(0, 0, 0)
-      ),
+      part: new Part("body", bodyGeometry, bodyMaterial, new THREE.Vector3(0, 0, 0)),
       neckBone,
       upperChestBone,
       hipsBone,

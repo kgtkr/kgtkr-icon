@@ -3,11 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import {
-  buildCharacterModel,
-  TextureKinds,
-  TextureKindToIndex,
-} from "./model";
+import { buildCharacterModel, TextureKinds, TextureKindToIndex } from "./model";
 import { createGearBackgroundTexture } from "./background";
 import { applyProfileIconPose } from "./pose";
 
@@ -56,7 +52,7 @@ export class ThreeViewer {
       75,
       container.clientWidth / container.clientHeight,
       0.1,
-      1000
+      1000,
     );
     this.camera.position.set(0, 1.6, 3);
 
@@ -151,21 +147,56 @@ export class ThreeViewer {
           const gltf = (parser as any).json;
 
           const boneNames = [
-            "hips", "spine", "chest", "upperChest", "neck", "head",
-            "leftUpperLeg", "leftLowerLeg", "leftFoot",
-            "rightUpperLeg", "rightLowerLeg", "rightFoot",
-            "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand",
-            "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
-            "leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal",
-            "leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal",
-            "leftMiddleProximal", "leftMiddleIntermediate", "leftMiddleDistal",
-            "leftRingProximal", "leftRingIntermediate", "leftRingDistal",
-            "leftLittleProximal", "leftLittleIntermediate", "leftLittleDistal",
-            "rightThumbMetacarpal", "rightThumbProximal", "rightThumbDistal",
-            "rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal",
-            "rightMiddleProximal", "rightMiddleIntermediate", "rightMiddleDistal",
-            "rightRingProximal", "rightRingIntermediate", "rightRingDistal",
-            "rightLittleProximal", "rightLittleIntermediate", "rightLittleDistal",
+            "hips",
+            "spine",
+            "chest",
+            "upperChest",
+            "neck",
+            "head",
+            "leftUpperLeg",
+            "leftLowerLeg",
+            "leftFoot",
+            "rightUpperLeg",
+            "rightLowerLeg",
+            "rightFoot",
+            "leftShoulder",
+            "leftUpperArm",
+            "leftLowerArm",
+            "leftHand",
+            "rightShoulder",
+            "rightUpperArm",
+            "rightLowerArm",
+            "rightHand",
+            "leftThumbMetacarpal",
+            "leftThumbProximal",
+            "leftThumbDistal",
+            "leftIndexProximal",
+            "leftIndexIntermediate",
+            "leftIndexDistal",
+            "leftMiddleProximal",
+            "leftMiddleIntermediate",
+            "leftMiddleDistal",
+            "leftRingProximal",
+            "leftRingIntermediate",
+            "leftRingDistal",
+            "leftLittleProximal",
+            "leftLittleIntermediate",
+            "leftLittleDistal",
+            "rightThumbMetacarpal",
+            "rightThumbProximal",
+            "rightThumbDistal",
+            "rightIndexProximal",
+            "rightIndexIntermediate",
+            "rightIndexDistal",
+            "rightMiddleProximal",
+            "rightMiddleIntermediate",
+            "rightMiddleDistal",
+            "rightRingProximal",
+            "rightRingIntermediate",
+            "rightRingDistal",
+            "rightLittleProximal",
+            "rightLittleIntermediate",
+            "rightLittleDistal",
           ];
           const humanBones: any = {};
           boneNames.forEach((boneName) => {
@@ -261,12 +292,16 @@ export class ThreeViewer {
                   overrideMouth: "none",
                   textureTransformBinds: [
                     {
-                      material: materialToIndex.get(this.exporterCharacter.head.leftEyeMaterial.name),
+                      material: materialToIndex.get(
+                        this.exporterCharacter.head.leftEyeMaterial.name,
+                      ),
                       offset: [0, TextureKindToIndex["blinkLeft"] * (1 / TextureKinds.length)],
                       scale: [1, 1],
                     },
                     {
-                      material: materialToIndex.get(this.exporterCharacter.head.rightEyeMaterial.name),
+                      material: materialToIndex.get(
+                        this.exporterCharacter.head.rightEyeMaterial.name,
+                      ),
                       offset: [0, TextureKindToIndex["blinkRight"] * (1 / TextureKinds.length)],
                       scale: [1, 1],
                     },
@@ -279,7 +314,9 @@ export class ThreeViewer {
                   overrideMouth: "none",
                   textureTransformBinds: [
                     {
-                      material: materialToIndex.get(this.exporterCharacter.head.leftEyeMaterial.name),
+                      material: materialToIndex.get(
+                        this.exporterCharacter.head.leftEyeMaterial.name,
+                      ),
                       offset: [0, TextureKindToIndex["blinkLeft"] * (1 / TextureKinds.length)],
                       scale: [1, 1],
                     },
@@ -292,7 +329,9 @@ export class ThreeViewer {
                   overrideMouth: "none",
                   textureTransformBinds: [
                     {
-                      material: materialToIndex.get(this.exporterCharacter.head.rightEyeMaterial.name),
+                      material: materialToIndex.get(
+                        this.exporterCharacter.head.rightEyeMaterial.name,
+                      ),
                       offset: [0, TextureKindToIndex["blinkRight"] * (1 / TextureKinds.length)],
                       scale: [1, 1],
                     },
@@ -333,14 +372,14 @@ export class ThreeViewer {
             this.scene.add(gltf.scene);
 
             // Apply visibility depending on tab
-            gltf.scene.visible = (this.currentView === "exporter");
+            gltf.scene.visible = this.currentView === "exporter";
           },
           undefined,
-          (error) => console.error("Error loading test VRM:", error)
+          (error) => console.error("Error loading test VRM:", error),
         );
       },
       (error) => console.error("An error occurred during export:", error),
-      { binary: true, trs: true, includeCustomExtensions: true, onlyVisible: false }
+      { binary: true, trs: true, includeCustomExtensions: true, onlyVisible: false },
     );
   }
 
@@ -373,6 +412,7 @@ export class ThreeViewer {
       this.handleResize();
       this.setCameraForExporter();
     } else if (target === "icon") {
+      delete this.renderer.domElement.dataset.iconReady;
       this.exporterCharacter.model.visible = false;
       if (this.gltfVrmScene) this.gltfVrmScene.visible = false;
       this.gridHelper.visible = false;
@@ -512,6 +552,9 @@ export class ThreeViewer {
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
+    if (this.currentView === "icon") {
+      this.renderer.domElement.dataset.iconReady = "true";
+    }
   };
 
   public dispose() {

@@ -21,8 +21,18 @@ export const EXPRESSION_LIST: ExpressionMeta[] = [
   { key: "ee", title: "え (ee)", badge: "ee", desc: "横に開いた口の表情" },
   { key: "oh", title: "お (oh)", badge: "oh", desc: "縦丸に開けた口の表情" },
   { key: "blink", title: "まばたき (blink)", badge: "blink", desc: "両目を閉じた表情" },
-  { key: "blinkLeft", title: "左ウインク (blinkLeft)", badge: "blinkLeft", desc: "左目を閉じた表情" },
-  { key: "blinkRight", title: "右ウインク (blinkRight)", badge: "blinkRight", desc: "右目を閉じた表情" },
+  {
+    key: "blinkLeft",
+    title: "左ウインク (blinkLeft)",
+    badge: "blinkLeft",
+    desc: "左目を閉じた表情",
+  },
+  {
+    key: "blinkRight",
+    title: "右ウインク (blinkRight)",
+    badge: "blinkRight",
+    desc: "右目を閉じた表情",
+  },
 ];
 
 function disposeObject3D(root: THREE.Object3D) {
@@ -42,7 +52,7 @@ function disposeObject3D(root: THREE.Object3D) {
 
 export async function renderVRMExpressionPreviews(
   vrmUrl: string,
-  options: { wireframe?: boolean } = {}
+  options: { wireframe?: boolean } = {},
 ): Promise<ExpressionPreview[]> {
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser));
@@ -122,7 +132,8 @@ export async function renderVRMExpressionPreviews(
     const center = headBox.getCenter(new THREE.Vector3());
     const size = headBox.getSize(new THREE.Vector3());
     const fov = 36;
-    const distance = (Math.max(size.x, size.y) / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2)) * 1.25;
+    const distance =
+      (Math.max(size.x, size.y) / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2))) * 1.25;
 
     const camera = new THREE.PerspectiveCamera(fov, 1, 0.05, 100);
     camera.position.set(center.x, center.y - 0.02, center.z + distance);

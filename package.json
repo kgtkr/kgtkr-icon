@@ -1,27 +1,22 @@
 {
   "name": "kgtkr-icon",
   "version": "1.0.0",
-  "type": "module",
-  "scripts": {
-    "build": "vite build",
-    "dev": "vite"
+  "description": "",
+  "homepage": "https://github.com/kgtkr/kgtkr-icon#readme",
+  "bugs": {
+    "url": "https://github.com/kgtkr/kgtkr-icon/issues"
   },
+  "author": "kgtkr",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kgtkr/kgtkr-icon.git"
   },
-  "author": "kgtkr",
-  "bugs": {
-    "url": "https://github.com/kgtkr/kgtkr-icon/issues"
-  },
-  "homepage": "https://github.com/kgtkr/kgtkr-icon#readme",
-  "description": "",
-  "devDependencies": {
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
-    "@types/three": "^0.176.0",
-    "@vitejs/plugin-react": "^6.0.5",
-    "vite": "^8.2.0"
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "check": "vp check",
+    "prepare": "vp config"
   },
   "dependencies": {
     "@pixiv/three-vrm": "^3.4.1",
@@ -29,5 +24,16 @@
     "react-dom": "^19.2.8",
     "three": "^0.176.0",
     "wouter": "^3.10.0"
-  }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@types/three": "^0.176.0",
+    "@vitejs/plugin-react": "^6.0.5",
+    "typescript": "~6.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.3.0",
+    "vite-plus": "1.3.0"
+  },
+  "overrides": {}
 }

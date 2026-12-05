@@ -30,10 +30,10 @@ export default function App() {
   const viewMode = isTexturesView
     ? "textures"
     : isExpressionsView
-    ? "expressions"
-    : isIconView
-    ? "icon"
-    : "exporter";
+      ? "expressions"
+      : isIconView
+        ? "icon"
+        : "exporter";
 
   // Dispose ThreeViewer cleanly on unmount / HMR
   useEffect(() => {
@@ -103,8 +103,10 @@ export default function App() {
   const getTextureSources = (): TextureSource[] => {
     const tempCharacter = buildCharacterModel({ useStandardMaterial: true });
     const findMap = (meshName: string) =>
-      (tempCharacter.meshes.find((m) => m.name === meshName)!.material as THREE.MeshStandardMaterial)
-        .map!.image;
+      (
+        tempCharacter.meshes.find((m) => m.name === meshName)!
+          .material as THREE.MeshStandardMaterial
+      ).map!.image;
     return [
       {
         title: "Puffer Jacket Texture",
@@ -155,19 +157,19 @@ export default function App() {
             {viewMode === "exporter"
               ? "📦"
               : viewMode === "icon"
-              ? "🖼️"
-              : viewMode === "expressions"
-              ? "😊"
-              : "🎨"}
+                ? "🖼️"
+                : viewMode === "expressions"
+                  ? "😊"
+                  : "🎨"}
           </span>
           <h1 className={styles.headerTitle}>
             {viewMode === "exporter"
               ? "Kgtkr VRM Exporter"
               : viewMode === "icon"
-              ? "Kgtkr Icon Generator - Profile Icon"
-              : viewMode === "expressions"
-              ? "VRM Expressions Gallery"
-              : "Generated Textures Gallery"}
+                ? "Kgtkr Icon Generator - Profile Icon"
+                : viewMode === "expressions"
+                  ? "VRM Expressions Gallery"
+                  : "Generated Textures Gallery"}
           </h1>
         </div>
         <div className={styles.navBtns}>
@@ -182,7 +184,9 @@ export default function App() {
             </button>
           </Link>
           <Link href="/expressions">
-            <button className={`${styles.btn} ${viewMode === "expressions" ? styles.btnActive : ""}`}>
+            <button
+              className={`${styles.btn} ${viewMode === "expressions" ? styles.btnActive : ""}`}
+            >
               😊 Expressions
             </button>
           </Link>
