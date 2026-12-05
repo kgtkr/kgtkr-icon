@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { ThreeViewer } from "./viewer";
 import { createGearBackgroundTexture } from "./background";
 import { buildCharacterModel, createFaceTextureAtlasCanvas } from "./model";
+import { renderVRMExpressionPreviews, ExpressionPreview } from "./expressions";
 import * as THREE from "three";
 import styles from "./App.module.css";
 
@@ -17,12 +18,30 @@ interface TextureSource {
 export default function App() {
   const [location] = useLocation();
   const [isBoneAnimating, setIsBoneAnimating] = useState(false);
+  const [showExpressionWireframe, setShowExpressionWireframe] = useState(false);
+  const [expressionPreviews, setExpressionPreviews] = useState<ExpressionPreview[]>([]);
+  const [isLoadingExpressions, setIsLoadingExpressions] = useState(false);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<ThreeViewer | null>(null);
 
   const isIconView = location === "/icon";
+  const isExpressionsView = location === "/expressions";
   const isTexturesView = location === "/textures";
-  const viewMode = isTexturesView ? "textures" : isIconView ? "icon" : "exporter";
+  const viewMode = isTexturesView
+    ? "textures"
+    : isExpressionsView
+    ? "expressions"
+    : isIconView
+    ? "icon"
+    : "exporter";
+
+  // Dispose ThreeViewer cleanly on unmount / HMR
+  useEffect(() => {
+    return () => {
+      viewerRef.current?.dispose();
+      viewerRef.current = null;
+    };
+  }, []);
 
   // Initialize and update view in ThreeViewer on location change
   useEffect(() => {
@@ -34,6 +53,33 @@ export default function App() {
       viewerRef.current.switchView(viewMode);
     }
   }, [viewMode]);
+
+  // Render VRM expression previews when visiting /expressions
+  useEffect(() => {
+    if (viewMode !== "expressions" || !viewerRef.current) return;
+    let cancelled = false;
+    setIsLoadingExpressions(true);
+
+    viewerRef.current
+      .getVRMUrl()
+      .then((vrmUrl) => renderVRMExpressionPreviews(vrmUrl, { wireframe: showExpressionWireframe }))
+      .then((previews) => {
+        if (!cancelled) {
+          setExpressionPreviews(previews);
+          setIsLoadingExpressions(false);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to render expression previews:", err);
+        if (!cancelled) {
+          setIsLoadingExpressions(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [viewMode, showExpressionWireframe]);
 
   // Sync animation state
   useEffect(() => {
@@ -106,13 +152,21 @@ export default function App() {
       <div className={styles.header}>
         <div className={styles.titleArea}>
           <span className={styles.headerIcon}>
-            {viewMode === "exporter" ? "📦" : viewMode === "icon" ? "🖼️" : "🎨"}
+            {viewMode === "exporter"
+              ? "📦"
+              : viewMode === "icon"
+              ? "🖼️"
+              : viewMode === "expressions"
+              ? "😊"
+              : "🎨"}
           </span>
           <h1 className={styles.headerTitle}>
             {viewMode === "exporter"
               ? "Kgtkr VRM Exporter"
               : viewMode === "icon"
               ? "Kgtkr Icon Generator - Profile Icon"
+              : viewMode === "expressions"
+              ? "VRM Expressions Gallery"
               : "Generated Textures Gallery"}
           </h1>
         </div>
@@ -127,6 +181,11 @@ export default function App() {
               🖼️ Profile Icon
             </button>
           </Link>
+          <Link href="/expressions">
+            <button className={`${styles.btn} ${viewMode === "expressions" ? styles.btnActive : ""}`}>
+              😊 Expressions
+            </button>
+          </Link>
           <Link href="/textures">
             <button className={`${styles.btn} ${viewMode === "textures" ? styles.btnActive : ""}`}>
               🎨 Textures Gallery
@@ -139,7 +198,7 @@ export default function App() {
       <div
         ref={canvasContainerRef}
         className={`${styles.canvasContainer} ${isIconView ? styles.profileBackground : ""}`}
-        style={{ display: isTexturesView ? "none" : "block" }}
+        style={{ display: isTexturesView || isExpressionsView ? "none" : "block" }}
       />
 
       {/* Exporter Controls Overlay */}
@@ -163,6 +222,52 @@ export default function App() {
           <button className={styles.btn} onClick={() => setIsBoneAnimating(!isBoneAnimating)}>
             🔄 Toggle Animation
           </button>
+        </div>
+      )}
+
+      {/* Expressions Gallery Container */}
+      {viewMode === "expressions" && (
+        <div className={styles.container}>
+          <div className={styles.galleryToolbar}>
+            <span style={{ fontSize: "13px", color: "#94a3b8" }}>
+              エクスポートされた VRM モデルの全9表情（{expressionPreviews.length}件）
+            </span>
+            <button
+              className={`${styles.btn} ${showExpressionWireframe ? styles.btnActive : ""}`}
+              onClick={() => setShowExpressionWireframe(!showExpressionWireframe)}
+            >
+              🔲 Show Wireframe
+            </button>
+          </div>
+          {isLoadingExpressions ? (
+            <div style={{ textAlign: "center", padding: "60px 0", color: "#94a3b8" }}>
+              VRM 表情プレビューを生成中...
+            </div>
+          ) : (
+            <div className={styles.grid}>
+              {expressionPreviews.map((expr) => (
+                <div key={expr.key} className={styles.card}>
+                  <div className={styles.cardHeader}>
+                    <h4 className={styles.cardTitle}>{expr.title}</h4>
+                    <span className={styles.badge}>{expr.badge}</span>
+                  </div>
+                  <div className={styles.canvasWrapper}>
+                    <img src={expr.dataUrl} alt={expr.title} />
+                  </div>
+                  <p style={{ fontSize: "12px", color: "#94a3b8", margin: 0 }}>{expr.desc}</p>
+                  <div className={styles.cardActions}>
+                    <a
+                      href={expr.dataUrl}
+                      download={`kgtkr-expression-${expr.key}.png`}
+                      style={{ textDecoration: "none" }}
+                    >
+                      <button className={styles.btnDownload}>📥 Download PNG</button>
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

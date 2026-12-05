@@ -30,7 +30,7 @@ export class ThreeViewer {
   private skeletonHelper: THREE.SkeletonHelper;
 
   // State
-  private currentView: "exporter" | "icon" | "textures" = "exporter";
+  private currentView: "exporter" | "icon" | "expressions" | "textures" = "exporter";
   private isBoneAnimating: boolean = false;
   private clock: THREE.Clock;
   private animationFrameId: number | null = null;
@@ -39,6 +39,7 @@ export class ThreeViewer {
   private vrm: VRM | null = null;
   private gltfVrmScene: THREE.Group | null = null;
   private downloadUrl: string | null = null;
+  private vrmUrlResolvers: Array<(url: string) => void> = [];
   private isVRMExported: boolean = false;
 
   private gearBackgroundTexture: THREE.CanvasTexture | null = null;
@@ -310,6 +311,10 @@ export class ThreeViewer {
         this.isVRMExported = true;
         const blob = new Blob([blb], { type: "application/octet-stream" });
         this.downloadUrl = URL.createObjectURL(blob);
+        for (const resolve of this.vrmUrlResolvers) {
+          resolve(this.downloadUrl);
+        }
+        this.vrmUrlResolvers = [];
 
         // Load testing VRM model in scene
         const loader = new GLTFLoader();
@@ -335,11 +340,21 @@ export class ThreeViewer {
         );
       },
       (error) => console.error("An error occurred during export:", error),
-      { binary: true, trs: true, includeCustomExtensions: true }
+      { binary: true, trs: true, includeCustomExtensions: true, onlyVisible: false }
     );
   }
 
-  public switchView(target: "exporter" | "icon" | "textures") {
+  /** Resolves with the exported VRM blob URL once GLTFExporter completes. */
+  public getVRMUrl(): Promise<string> {
+    if (this.downloadUrl) {
+      return Promise.resolve(this.downloadUrl);
+    }
+    return new Promise((resolve) => {
+      this.vrmUrlResolvers.push(resolve);
+    });
+  }
+
+  public switchView(target: "exporter" | "icon" | "expressions" | "textures") {
     this.currentView = target;
 
     // Reset icon pose when transitioning
@@ -426,10 +441,12 @@ export class ThreeViewer {
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(1024, 1024, false);
     } else {
-      this.camera.aspect = this.container.clientWidth / this.container.clientHeight;
+      const width = this.container.clientWidth || 1;
+      const height = this.container.clientHeight || 1;
+      this.camera.aspect = width / height;
       this.camera.fov = 75;
       this.camera.updateProjectionMatrix();
-      this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+      this.renderer.setSize(width, height);
     }
   };
 

@@ -1219,11 +1219,12 @@ export function buildCharacterModel({
     }
     geometry.attributes.uv.needsUpdate = true;
 
-    // Classify vertices for mouth and eyes
+    // Classify vertices for mouth and eyes (inclusive bounds aligned to SphereGeometry grid)
     const uv = geometry.attributes.uv;
     const mouthVertexIndices: number[] = [];
-    const leftEyeVertexIndices: number[] = [];
-    const rightEyeVertexIndices: number[] = [];
+    const mouthVertexSet = new Set<number>();
+    const leftEyeVertexSet = new Set<number>();
+    const rightEyeVertexSet = new Set<number>();
     const pos = geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const z = pos.getZ(i);
@@ -1231,12 +1232,13 @@ export function buildCharacterModel({
       const v = uv.getY(i);
       const vOriginal = v * TextureKinds.length;
 
-      if (z > 0.1 && 0.41 < u && u < 0.59 && 0.65 < vOriginal && vOriginal < 0.78) {
+      if (z > 0.1 && 0.42 <= u && u <= 0.58 && 0.62 <= vOriginal && vOriginal <= 0.78) {
         mouthVertexIndices.push(i);
-      } else if (0.36 < u && u < 0.49 && 0.49 < vOriginal && vOriginal < 0.60) {
-        rightEyeVertexIndices.push(i);
-      } else if (0.51 < u && u < 0.64 && 0.49 < vOriginal && vOriginal < 0.60) {
-        leftEyeVertexIndices.push(i);
+        mouthVertexSet.add(i);
+      } else if (0.38 <= u && u <= 0.49 && 0.495 <= vOriginal && vOriginal <= 0.60) {
+        rightEyeVertexSet.add(i);
+      } else if (0.51 <= u && u <= 0.62 && 0.495 <= vOriginal && vOriginal <= 0.60) {
+        leftEyeVertexSet.add(i);
       }
     }
 
@@ -1262,23 +1264,13 @@ export function buildCharacterModel({
       const i0 = index ? index.getX(f * 3) : f * 3;
       const i1 = index ? index.getX(f * 3 + 1) : f * 3 + 1;
       const i2 = index ? index.getX(f * 3 + 2) : f * 3 + 2;
-      // 3頂点のうち2つ以上がxxxVertexIndicesに含まれていればそのパーツとみなす
-      // TODO: 計算量
-      const mouthCount = [i0, i1, i2].filter((i) =>
-        mouthVertexIndices.includes(i)
-      ).length;
-      const leftEyeCount = [i0, i1, i2].filter((i) =>
-        leftEyeVertexIndices.includes(i)
-      ).length;
-      const rightEyeCount = [i0, i1, i2].filter((i) =>
-        rightEyeVertexIndices.includes(i)
-      ).length;
 
-      if (mouthCount >= 2) {
+      // 3頂点すべてがそのパーツ領域に含まれる四角形単位で割り当て（境界での斜め三角欠けを防止）
+      if (mouthVertexSet.has(i0) && mouthVertexSet.has(i1) && mouthVertexSet.has(i2)) {
         mouthIndices.push(i0, i1, i2);
-      } else if (leftEyeCount >= 2) {
+      } else if (leftEyeVertexSet.has(i0) && leftEyeVertexSet.has(i1) && leftEyeVertexSet.has(i2)) {
         leftEyeIndices.push(i0, i1, i2);
-      } else if (rightEyeCount >= 2) {
+      } else if (rightEyeVertexSet.has(i0) && rightEyeVertexSet.has(i1) && rightEyeVertexSet.has(i2)) {
         rightEyeIndices.push(i0, i1, i2);
       } else {
         faceIndices.push(i0, i1, i2);
