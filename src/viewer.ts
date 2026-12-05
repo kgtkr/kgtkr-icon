@@ -63,8 +63,7 @@ export class ThreeViewer {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMapping = THREE.NoToneMapping;
     container.appendChild(this.renderer.domElement);
 
     // Controls
@@ -75,19 +74,19 @@ export class ThreeViewer {
     // Lights
     this.iconLightsGroup = new THREE.Group();
 
-    const mainLight = new THREE.DirectionalLight(0xfffaed, 1.6);
-    mainLight.position.set(1.5, 4, 3);
+    const mainLight = new THREE.DirectionalLight(0xfff9f0, 1.25);
+    mainLight.position.set(1.5, 3.0, 4.0);
     this.iconLightsGroup.add(mainLight);
 
-    const fillLight = new THREE.DirectionalLight(0xdceeff, 0.7);
-    fillLight.position.set(-2, 2, 1);
+    const fillLight = new THREE.DirectionalLight(0xffebd6, 0.55);
+    fillLight.position.set(-2.0, -0.5, 2.5);
     this.iconLightsGroup.add(fillLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x444455, 0.9);
+    const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0xe8d0ba, 1.3);
     this.iconLightsGroup.add(hemiLight);
 
-    const faceLight = new THREE.DirectionalLight(0xfff8ee, 1.8);
-    faceLight.position.set(0, 0.2, 4.0);
+    const faceLight = new THREE.DirectionalLight(0xfff8ee, 0.6);
+    faceLight.position.set(0.2, 0.4, 4.0);
     this.iconLightsGroup.add(faceLight);
 
     this.scene.add(this.iconLightsGroup);
@@ -415,8 +414,8 @@ export class ThreeViewer {
   }
 
   private setCameraForIcon() {
-    this.camera.position.set(0.05, 0.0, 2.75);
-    this.controls.target.set(0.05, 0.0, 0);
+    this.camera.position.set(0.02, 0.05, 2.82);
+    this.controls.target.set(0.02, 0.05, 0);
     this.controls.update();
   }
 

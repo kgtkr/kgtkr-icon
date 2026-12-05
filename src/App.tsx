@@ -56,30 +56,33 @@ export default function App() {
 
   const getTextureSources = (): TextureSource[] => {
     const tempCharacter = buildCharacterModel({ useStandardMaterial: true });
+    const findMap = (meshName: string) =>
+      (tempCharacter.meshes.find((m) => m.name === meshName)!.material as THREE.MeshStandardMaterial)
+        .map!.image;
     return [
       {
         title: "Puffer Jacket Texture",
         badge: "512 x 512",
-        getImage: () => (tempCharacter.meshes[0].material as THREE.MeshStandardMaterial).map!.image,
+        getImage: () => findMap("body_mesh"),
         desc: "黒ダウンジャケット（パフィーキルティング段・シルバーファスナー・白Tシャツインナー）",
       },
       {
         title: "Jacket Sleeve Texture",
         badge: "512 x 512",
-        getImage: () => (tempCharacter.meshes[2].material as THREE.MeshStandardMaterial).map!.image,
+        getImage: () => findMap("leftArm_mesh"),
         desc: "パファージャケット袖部キルティングテクスチャ",
       },
       {
         title: "Denim Jeans Texture",
         badge: "512 x 512",
-        getImage: () => (tempCharacter.meshes[6].material as THREE.MeshStandardMaterial).map!.image,
-        desc: "デニムパンツ（ウォッシュ加工ハイライト・ダブル黄ステッチ縫い目）",
+        getImage: () => findMap("leftLeg_mesh"),
+        desc: "デニムパンツ（ウォッシュ加工ハイライト・裾折り返し・グレーソックス）",
       },
       {
         title: "Casual Sneakers Texture",
         badge: "256 x 256",
-        getImage: () => (tempCharacter.meshes[7].material as THREE.MeshStandardMaterial).map!.image,
-        desc: "靴テクスチャ（スニーカー丸形トウ・ステッチライン）",
+        getImage: () => findMap("leftFoot_mesh"),
+        desc: "靴テクスチャ（丸形クリームスニーカー）",
       },
       {
         title: "Blueprint Gear Background",

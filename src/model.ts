@@ -109,6 +109,35 @@ export class Part {
   }
 }
 
+export function createLatheFromProfile(points: THREE.Vector2[], latheSegments = 48) {
+  const geometry = new THREE.LatheGeometry(points, latheSegments);
+  geometry.computeVertexNormals();
+
+  // Recalculate UVs to be proportional to cumulative distance along the profile points
+  const uvAttr = geometry.attributes.uv;
+  if (uvAttr) {
+    const N = points.length;
+    const cumulativeDistance = new Float32Array(N);
+    cumulativeDistance[0] = 0;
+    for (let j = 1; j < N; j++) {
+      cumulativeDistance[j] = cumulativeDistance[j - 1] + points[j].distanceTo(points[j - 1]);
+    }
+    const totalDistance = cumulativeDistance[N - 1];
+
+    for (let i = 0; i <= latheSegments; i++) {
+      const u = i / latheSegments;
+      for (let j = 0; j < N; j++) {
+        const v = totalDistance > 0 ? cumulativeDistance[j] / totalDistance : 0;
+        const idx = i * N + j;
+        uvAttr.setXY(idx, u, v);
+      }
+    }
+    uvAttr.needsUpdate = true;
+  }
+
+  return geometry;
+}
+
 export function createSphereCylinder({
   radiusTop,
   radiusBottom,
@@ -154,33 +183,7 @@ export function createSphereCylinder({
     points.push(new THREE.Vector2(radiusTop, topStartY));
   }
 
-  const latheSegments = 48;
-  const geometry = new THREE.LatheGeometry(points, latheSegments);
-  geometry.computeVertexNormals();
-
-  // Recalculate UVs to be proportional to cumulative distance along the profile points
-  const uvAttr = geometry.attributes.uv;
-  if (uvAttr) {
-    const N = points.length;
-    const cumulativeDistance = new Float32Array(N);
-    cumulativeDistance[0] = 0;
-    for (let j = 1; j < N; j++) {
-      cumulativeDistance[j] = cumulativeDistance[j - 1] + points[j].distanceTo(points[j - 1]);
-    }
-    const totalDistance = cumulativeDistance[N - 1];
-
-    for (let i = 0; i <= latheSegments; i++) {
-      const u = i / latheSegments;
-      for (let j = 0; j < N; j++) {
-        const v = totalDistance > 0 ? cumulativeDistance[j] / totalDistance : 0;
-        const idx = i * N + j;
-        uvAttr.setXY(idx, u, v);
-      }
-    }
-    uvAttr.needsUpdate = true;
-  }
-
-  return geometry;
+  return createLatheFromProfile(points, 48);
 }
 
 function addBoneWeightVisualization(geometry: THREE.BufferGeometry) {
@@ -225,42 +228,44 @@ export function createJacketCanvas() {
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#1c1c20";
+  // Matte charcoal nylon puffer base
+  ctx.fillStyle = "#202024";
   ctx.fillRect(0, 0, 512, 512);
 
   const imgData = ctx.getImageData(0, 0, 512, 512);
   const d = imgData.data;
   for (let i = 0; i < d.length; i += 4) {
-    const n = (Math.random() - 0.5) * 10;
+    const n = (Math.random() - 0.5) * 8;
     d[i] = Math.min(255, Math.max(0, d[i] + n));
     d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
     d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
   }
   ctx.putImageData(imgData, 0, 0);
 
-  const numBands = 7;
+  // 6 horizontal quilted puffer bands
+  const numBands = 6;
   const bandH = 512 / numBands;
   for (let i = 0; i < numBands; i++) {
     const y1 = i * bandH;
     const y2 = y1 + bandH;
 
     const g = ctx.createLinearGradient(0, y1, 0, y2);
-    g.addColorStop(0.0, "rgba(255, 255, 255, 0.22)");
-    g.addColorStop(0.3, "rgba(255, 255, 255, 0.08)");
-    g.addColorStop(0.8, "rgba(0, 0, 0, 0.35)");
-    g.addColorStop(1.0, "rgba(0, 0, 0, 0.75)");
+    g.addColorStop(0.0, "rgba(255, 255, 255, 0.16)");
+    g.addColorStop(0.35, "rgba(255, 255, 255, 0.06)");
+    g.addColorStop(0.8, "rgba(0, 0, 0, 0.25)");
+    g.addColorStop(1.0, "rgba(0, 0, 0, 0.55)");
     ctx.fillStyle = g;
     ctx.fillRect(0, y1, 512, bandH);
 
-    ctx.strokeStyle = "rgba(10, 10, 12, 0.95)";
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(12, 12, 15, 0.85)";
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(0, y2);
     ctx.lineTo(512, y2);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, y1 + 2);
     ctx.lineTo(512, y1 + 2);
@@ -269,51 +274,56 @@ export function createJacketCanvas() {
 
   const cx = 256;
 
-  ctx.fillStyle = "#2d2d34";
-  ctx.fillRect(cx - 12, 0, 24, 512);
+  // Slim dark zipper tape
+  ctx.fillStyle = "#18181c";
+  ctx.fillRect(cx - 5, 95, 10, 417);
 
-  ctx.strokeStyle = "#b8bcc8";
-  ctx.lineWidth = 4;
+  // Fine silver zipper center track
+  ctx.strokeStyle = "#b4b9c4";
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(cx, 110);
+  ctx.moveTo(cx, 95);
   ctx.lineTo(cx, 512);
   ctx.stroke();
 
-  ctx.strokeStyle = "#e2e6f0";
-  ctx.lineWidth = 2;
-  for (let y = 110; y < 512; y += 6) {
+  // Delicate alternating silver teeth
+  ctx.strokeStyle = "#dfe3ec";
+  ctx.lineWidth = 1.5;
+  for (let y = 98; y < 512; y += 5) {
+    const offset = ((y / 5) | 0) % 2 === 0 ? -1 : 1;
     ctx.beginPath();
-    ctx.moveTo(cx - 7, y);
-    ctx.lineTo(cx + 7, y);
+    ctx.moveTo(cx - 4, y);
+    ctx.lineTo(cx + 4, y + offset);
     ctx.stroke();
   }
 
+  // Small white T-shirt V-neck at top center
   ctx.beginPath();
-  ctx.moveTo(cx - 40, 0);
-  ctx.lineTo(cx + 40, 0);
-  ctx.lineTo(cx, 110);
+  ctx.moveTo(cx - 26, 0);
+  ctx.lineTo(cx + 26, 0);
+  ctx.lineTo(cx, 95);
   ctx.closePath();
-  ctx.fillStyle = "#f8f9fa";
+  ctx.fillStyle = "#f4f5f7";
   ctx.fill();
-
   ctx.strokeStyle = "#d0d4de";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = "#151518";
+  // Dark stand-collar lapels
+  ctx.fillStyle = "#18181c";
   ctx.beginPath();
-  ctx.moveTo(cx - 60, 0);
-  ctx.lineTo(cx - 40, 0);
-  ctx.lineTo(cx, 110);
-  ctx.lineTo(cx - 20, 110);
+  ctx.moveTo(cx - 42, 0);
+  ctx.lineTo(cx - 26, 0);
+  ctx.lineTo(cx, 95);
+  ctx.lineTo(cx - 14, 95);
   ctx.closePath();
   ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(cx + 60, 0);
-  ctx.lineTo(cx + 40, 0);
-  ctx.lineTo(cx, 110);
-  ctx.lineTo(cx + 20, 110);
+  ctx.moveTo(cx + 42, 0);
+  ctx.lineTo(cx + 26, 0);
+  ctx.lineTo(cx, 95);
+  ctx.lineTo(cx + 14, 95);
   ctx.closePath();
   ctx.fill();
 
@@ -326,25 +336,25 @@ export function createSleeveCanvas() {
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#1c1c20";
+  ctx.fillStyle = "#202024";
   ctx.fillRect(0, 0, 512, 512);
 
-  const numBands = 6;
+  const numBands = 5;
   const bandH = 512 / numBands;
   for (let i = 0; i < numBands; i++) {
     const y1 = i * bandH;
     const y2 = y1 + bandH;
 
     const g = ctx.createLinearGradient(0, y1, 0, y2);
-    g.addColorStop(0.0, "rgba(255, 255, 255, 0.2)");
-    g.addColorStop(0.3, "rgba(255, 255, 255, 0.05)");
-    g.addColorStop(0.85, "rgba(0, 0, 0, 0.3)");
-    g.addColorStop(1.0, "rgba(0, 0, 0, 0.7)");
+    g.addColorStop(0.0, "rgba(255, 255, 255, 0.16)");
+    g.addColorStop(0.35, "rgba(255, 255, 255, 0.05)");
+    g.addColorStop(0.82, "rgba(0, 0, 0, 0.25)");
+    g.addColorStop(1.0, "rgba(0, 0, 0, 0.55)");
     ctx.fillStyle = g;
     ctx.fillRect(0, y1, 512, bandH);
 
-    ctx.strokeStyle = "rgba(10, 10, 12, 0.9)";
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(12, 12, 15, 0.82)";
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(0, y2);
     ctx.lineTo(512, y2);
@@ -360,16 +370,17 @@ export function createJeansCanvas() {
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#2563eb";
-  ctx.fillRect(0, 0, 512, 512);
+  // Classic indigo denim top (0..444)
+  ctx.fillStyle = "#1d5fa8";
+  ctx.fillRect(0, 0, 512, 444);
 
-  const imgData = ctx.getImageData(0, 0, 512, 512);
+  const imgData = ctx.getImageData(0, 0, 512, 444);
   const d = imgData.data;
-  for (let y = 0; y < 512; y++) {
+  for (let y = 0; y < 444; y++) {
     for (let x = 0; x < 512; x++) {
       const idx = (y * 512 + x) * 4;
-      const diagonal = (x + y) % 3 === 0 ? 16 : -16;
-      const noise = (Math.random() - 0.5) * 12 + diagonal;
+      const twill = (x + y) % 3 === 0 ? 10 : -8;
+      const noise = (Math.random() - 0.5) * 10 + twill;
       d[idx] = Math.min(255, Math.max(0, d[idx] + noise));
       d[idx + 1] = Math.min(255, Math.max(0, d[idx + 1] + noise));
       d[idx + 2] = Math.min(255, Math.max(0, d[idx + 2] + noise));
@@ -377,32 +388,63 @@ export function createJeansCanvas() {
   }
   ctx.putImageData(imgData, 0, 0);
 
-  const grad1 = ctx.createLinearGradient(128 - 70, 0, 128 + 70, 0);
-  grad1.addColorStop(0, "rgba(255, 255, 255, 0)");
-  grad1.addColorStop(0.5, "rgba(255, 255, 255, 0.28)");
-  grad1.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = grad1;
-  ctx.fillRect(128 - 70, 0, 140, 512);
+  // Soft faded wash along front thighs/knees
+  for (const cx of [128, 384]) {
+    const grad = ctx.createLinearGradient(cx - 65, 0, cx + 65, 0);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0)");
+    grad.addColorStop(0.5, "rgba(210, 230, 255, 0.22)");
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(cx - 65, 0, 130, 434);
+  }
 
-  const grad2 = ctx.createLinearGradient(384 - 70, 0, 384 + 70, 0);
-  grad2.addColorStop(0, "rgba(255, 255, 255, 0)");
-  grad2.addColorStop(0.5, "rgba(255, 255, 255, 0.28)");
-  grad2.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = grad2;
-  ctx.fillRect(384 - 70, 0, 140, 512);
-
-  ctx.strokeStyle = "#1e293b";
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([7, 4]);
-
-  [60, 68, 256 - 60, 256 - 68, 256 + 60, 256 + 68, 512 - 60, 512 - 68].forEach((x) => {
+  // Subtle denim topstitching along side seams
+  ctx.strokeStyle = "#6b93c2";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  [60, 256 - 60, 256 + 60, 512 - 60].forEach((x) => {
     ctx.beginPath();
     ctx.moveTo(x, 0);
-    ctx.lineTo(x, 512);
+    ctx.lineTo(x, 434);
     ctx.stroke();
   });
-
   ctx.setLineDash([]);
+
+  // Folded indigo cuff (432..446) with light-blue lower rim highlight
+  ctx.fillStyle = "#164d8c";
+  ctx.fillRect(0, 432, 512, 14);
+  ctx.strokeStyle = "#8cb4dc";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 444);
+  ctx.lineTo(512, 444);
+  ctx.stroke();
+
+  // Compact warm medium-gray ribbed ankle sock (446..512)
+  ctx.fillStyle = "#9b968f";
+  ctx.fillRect(0, 446, 512, 66);
+  const sockData = ctx.getImageData(0, 446, 512, 66);
+  const sd = sockData.data;
+  for (let y = 0; y < 66; y++) {
+    for (let x = 0; x < 512; x++) {
+      const idx = (y * 512 + x) * 4;
+      const rib = Math.sin(x * 0.7) * 5;
+      const grain = (Math.random() - 0.5) * 6;
+      const delta = rib + grain;
+      sd[idx] = Math.min(255, Math.max(0, sd[idx] + delta));
+      sd[idx + 1] = Math.min(255, Math.max(0, sd[idx + 1] + delta));
+      sd[idx + 2] = Math.min(255, Math.max(0, sd[idx + 2] + delta));
+    }
+  }
+  ctx.putImageData(sockData, 0, 446);
+
+  // Subtle cuff shadow over top of sock
+  const sockShadow = ctx.createLinearGradient(0, 446, 0, 458);
+  sockShadow.addColorStop(0, "rgba(0, 0, 0, 0.28)");
+  sockShadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = sockShadow;
+  ctx.fillRect(0, 446, 512, 12);
+
   return canvas;
 }
 
@@ -412,29 +454,29 @@ export function createSneakerCanvas() {
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#ab9f91";
+  // Clean warm cream / off-white upper
+  ctx.fillStyle = "#f3ede3";
   ctx.fillRect(0, 0, 256, 256);
 
-  ctx.fillStyle = "#f3eee6";
-  ctx.fillRect(0, 185, 256, 71);
-  ctx.strokeStyle = "#c5beb4";
+  // Subtle collar edge near top
+  ctx.fillStyle = "#b0a89c";
+  ctx.fillRect(0, 0, 256, 44);
+  ctx.strokeStyle = "#9e9890";
   ctx.lineWidth = 3;
-  ctx.strokeRect(0, 185, 256, 71);
-
   ctx.beginPath();
-  ctx.ellipse(128, 185, 65, 38, 0, 0, Math.PI);
-  ctx.fillStyle = "#f3eee6";
-  ctx.fill();
+  ctx.moveTo(0, 44);
+  ctx.lineTo(256, 44);
   ctx.stroke();
 
-  ctx.strokeStyle = "#e8e2d8";
-  ctx.lineWidth = 4;
-  for (let y = 50; y < 140; y += 22) {
-    ctx.beginPath();
-    ctx.moveTo(85, y);
-    ctx.lineTo(171, y);
-    ctx.stroke();
-  }
+  // Subtle warm-taupe outsole rim at bottom
+  ctx.fillStyle = "#c2b9ad";
+  ctx.fillRect(0, 196, 256, 60);
+  ctx.strokeStyle = "#a89f93";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 196);
+  ctx.lineTo(256, 196);
+  ctx.stroke();
 
   return canvas;
 }
@@ -453,34 +495,54 @@ function drawEye(
   }
 
   if (blink) {
-    g.strokeStyle = "black";
-    g.lineWidth = 2;
+    g.strokeStyle = "#111113";
+    g.lineWidth = 2.8;
+    g.lineCap = "round";
     g.beginPath();
-    g.ellipse(0, -5, 12, 9, 0, Math.PI * (30 / 180), Math.PI * (150 / 180));
+    g.ellipse(0, -4, 9.5, 7, 0, Math.PI * (25 / 180), Math.PI * (155 / 180));
     g.stroke();
   } else {
-    // 白目
-    g.fillStyle = "white";
-    g.beginPath();
-    g.ellipse(0, 0, 9, 6, 0, 0, Math.PI * 2);
+    const rx = 8.0;
+    const ry = 9.2;
+
+    // Rounder Mii eye contour (closer to circular in 3D projection)
+    const traceEyePath = () => {
+      g.beginPath();
+      g.moveTo(-rx, 0.4);
+      g.bezierCurveTo(-rx * 0.58, -ry * 1.12, rx * 0.58, -ry * 1.12, rx, 0.4);
+      g.bezierCurveTo(rx * 0.58, ry * 1.05, -rx * 0.58, ry * 1.05, -rx, 0.4);
+      g.closePath();
+    };
+
+    // White sclera
+    traceEyePath();
+    g.fillStyle = "#ffffff";
     g.fill();
 
-    // 黒目
-    g.fillStyle = "black";
+    // Clipped circular black iris/pupil (compensating equirectangular aspect ratio)
+    g.save();
+    traceEyePath();
+    g.clip();
+    g.fillStyle = "#111113";
     g.beginPath();
-    g.ellipse(1, 0, 4.5, 5, 0, 0, Math.PI * 2);
+    g.ellipse(0.2, -0.6, 4.6, 7.4, 0, 0, Math.PI * 2);
     g.fill();
+    g.restore();
 
-    // 上まぶた
-    g.strokeStyle = "black";
-    g.lineWidth = 2;
+    // Upper eyelid (original lineWidth)
+    g.strokeStyle = "#111113";
+    g.lineWidth = 2.8;
+    g.lineCap = "round";
     g.beginPath();
-    g.ellipse(0, 0.2, 9, 6, 0, Math.PI * (180 / 180), Math.PI * (360 / 180));
+    g.moveTo(-rx, 0.4);
+    g.bezierCurveTo(-rx * 0.58, -ry * 1.12, rx * 0.58, -ry * 1.12, rx, 0.4);
     g.stroke();
 
-    // 下まぶた
+    // Lower eyelid (original lineWidth)
+    g.lineWidth = 1.6;
     g.beginPath();
-    g.ellipse(0, -0.2, 9, 6, 0, Math.PI * (0 / 180), Math.PI * (180 / 180));
+    g.moveTo(rx, 0.4);
+    g.bezierCurveTo(rx * 0.58, ry * 1.05, -rx * 0.58, ry * 1.05, -rx, 0.4);
     g.stroke();
   }
 
@@ -497,95 +559,124 @@ export function createFaceTextureCanvas(kind: TextureKind) {
   const g = canvas.getContext("2d")!;
   g.scale(UP_SCALE, UP_SCALE);
 
-  g.fillStyle = "#ffe0c8";
+  // Bright warm cream-peach Mii skin base
+  g.fillStyle = "#fff1cc";
   g.fillRect(0, 0, width, height);
 
-  // 前髪（5本のMiiスタイルのギザギザ）
-  g.fillStyle = "#141414";
+  // Soft subtle warm peach radial cheek blush & lower-chin glow
+  for (const cx of [99, 157]) {
+    const blush = g.createRadialGradient(cx, 172, 2, cx, 172, 22);
+    blush.addColorStop(0, "rgba(255, 168, 118, 0.26)");
+    blush.addColorStop(1, "rgba(255, 168, 118, 0)");
+    g.fillStyle = blush;
+    g.fillRect(cx - 24, 148, 48, 48);
+  }
+  const chinWarmth = g.createRadialGradient(128, 210, 8, 128, 210, 48);
+  chinWarmth.addColorStop(0, "rgba(255, 178, 122, 0.20)");
+  chinWarmth.addColorStop(1, "rgba(255, 178, 122, 0)");
+  g.fillStyle = chinWarmth;
+  g.fillRect(70, 160, 116, 96);
+
+  // Hair (#111113): 3-step transition from front bangs -> mid temple tier -> sideburn tier -> back hair
+  g.fillStyle = "#111113";
   g.beginPath();
   g.moveTo(0, 0);
-  g.lineTo(0, 115);
-  g.lineTo(50, 126);
-  g.lineTo(70, 112);
-  g.lineTo(95, 128);
-  g.lineTo(112, 112);
-  g.lineTo(128, 130);
-  g.lineTo(144, 112);
-  g.lineTo(162, 128);
-  g.lineTo(182, 112);
-  g.lineTo(206, 126);
-  g.lineTo(256, 115);
+  g.lineTo(0, 178);
+  g.lineTo(66, 176);
+  // Left step 3 (lower sideburn tier)
+  g.lineTo(68, 154);
+  g.lineTo(84, 154);
+  // Left step 2 (mid temple tier)
+  g.lineTo(84, 132);
+  g.lineTo(95, 132);
+  // Left step 1 (bangs edge)
+  g.lineTo(95, 108);
+  // 5 crisp jagged Mii bangs spikes across x = 95..161
+  g.lineTo(101, 116);
+  g.lineTo(107, 100);
+  g.lineTo(114, 117);
+  g.lineTo(120, 99);
+  g.lineTo(127, 118);
+  g.lineTo(134, 99);
+  g.lineTo(140, 117);
+  g.lineTo(147, 100);
+  g.lineTo(154, 116);
+  g.lineTo(161, 108);
+  // Right step 2 (mid temple tier)
+  g.lineTo(161, 132);
+  g.lineTo(172, 132);
+  // Right step 3 (lower sideburn tier)
+  g.lineTo(172, 154);
+  g.lineTo(188, 154);
+  g.lineTo(190, 176);
+  g.lineTo(256, 178);
   g.lineTo(256, 0);
   g.closePath();
   g.fill();
 
-  // 後ろ髪
-  g.fillStyle = "#141414";
+  // Eyebrows: clean curved black arcs slightly raised above thicker eyes
+  g.strokeStyle = "#111113";
+  g.lineWidth = 3.2;
+  g.lineCap = "round";
   g.beginPath();
-  g.ellipse(254, 80, 120, 80, 0, 0, Math.PI * 2);
-  g.fill();
-  g.beginPath();
-  g.ellipse(-8, 80, 120, 80, 0, 0, Math.PI * 2);
-  g.fill();
-
-  // 眉毛
-  g.strokeStyle = "#141414";
-  g.lineWidth = 3.5;
-  g.beginPath();
-  g.ellipse(112, 134, 11, 5, -0.1, Math.PI * (190 / 180), Math.PI * (350 / 180));
+  g.moveTo(105, 124.5);
+  g.quadraticCurveTo(112, 121.0, 119, 124.0);
   g.stroke();
   g.beginPath();
-  g.ellipse(144, 134, 11, 5, 0.1, Math.PI * (190 / 180), Math.PI * (350 / 180));
+  g.moveTo(137, 124.0);
+  g.quadraticCurveTo(144, 121.0, 151, 124.5);
   g.stroke();
 
   if (kind !== "faceBase") {
-    // 口
-    g.lineWidth = 3;
-    g.strokeStyle = "#141414";
+    // Mouth
+    g.lineWidth = 3.2;
+    g.lineCap = "round";
+    g.strokeStyle = "#111113";
 
     if (kind === "aa") {
-      g.fillStyle = "#141414";
+      g.fillStyle = "#111113";
       g.beginPath();
-      g.ellipse(128, 190, 8, 12, 0, 0, Math.PI * 2);
+      g.ellipse(128, 176, 7.5, 10.5, 0, 0, Math.PI * 2);
       g.fill();
     } else if (kind === "ih") {
       g.beginPath();
-      g.ellipse(128, 185, 8, 3, 0, 0, Math.PI * 2);
-      g.fillStyle = "#141414";
+      g.ellipse(128, 175, 7.5, 3, 0, 0, Math.PI * 2);
+      g.fillStyle = "#111113";
       g.fill();
     } else if (kind === "ou") {
       g.beginPath();
-      g.ellipse(128, 185, 12, 8, 0, 0, Math.PI * 2);
-      g.fillStyle = "#141414";
+      g.ellipse(128, 175, 10, 7.5, 0, 0, Math.PI * 2);
+      g.fillStyle = "#111113";
       g.fill();
     } else if (kind === "ee") {
       g.beginPath();
-      g.ellipse(128, 185, 12, 4, 0, 0, Math.PI * 2);
-      g.fillStyle = "#141414";
+      g.ellipse(128, 175, 11, 4, 0, 0, Math.PI * 2);
+      g.fillStyle = "#111113";
       g.fill();
     } else if (kind === "oh") {
       g.beginPath();
-      g.ellipse(128, 185, 8, 10, 0, 0, Math.PI * 2);
-      g.fillStyle = "#141414";
+      g.ellipse(128, 175, 7.5, 9, 0, 0, Math.PI * 2);
+      g.fillStyle = "#111113";
       g.fill();
     } else {
       g.beginPath();
-      g.moveTo(118, 185);
-      g.lineTo(138, 185);
+      g.moveTo(119, 175);
+      g.lineTo(137, 175);
       g.stroke();
     }
 
-    drawEye(kind === "blinkRight", g, 113, 146);
-    drawEye(kind === "blinkLeft", g, 143, 146, true);
+    drawEye(kind === "blinkRight", g, 112.5, 138);
+    drawEye(kind === "blinkLeft", g, 143.5, 138, true);
   }
 
-  // 鼻（L字フック形状）
-  g.strokeStyle = "#141414";
-  g.lineWidth = 2.5;
+  // Nose (neat curved Mii J/hook nose)
+  g.strokeStyle = "#111113";
+  g.lineWidth = 2.8;
+  g.lineCap = "round";
   g.beginPath();
-  g.moveTo(125, 164);
-  g.lineTo(125, 169);
-  g.lineTo(130, 169);
+  g.moveTo(126, 144);
+  g.lineTo(126, 153);
+  g.quadraticCurveTo(126, 156, 131.5, 155.5);
   g.stroke();
 
   return canvas;
@@ -648,32 +739,56 @@ export function buildCharacterModel({
 
   function createArm(namePrefix: "left" | "right") {
     const direction = { left: 1, right: -1 }[namePrefix];
-    const color = 0x333333;
 
     const shoulderBone = new THREE.Bone();
     shoulderBone.name = `${namePrefix}Shoulder`;
-    shoulderBone.position.set(0.05 * direction, 0, 0);
+    shoulderBone.position.set(0.06 * direction, 0, 0);
     const shoulderBoneIdx = addBone(shoulderBone);
 
     const upperBone = new THREE.Bone();
     upperBone.name = `${namePrefix}UpperArm`;
-    upperBone.position.x = 0.1 * direction;
+    upperBone.position.x = 0.09 * direction;
     shoulderBone.add(upperBone);
     const upperBoneIdx = addBone(upperBone);
 
     const lowerBone = new THREE.Bone();
     lowerBone.name = `${namePrefix}LowerArm`;
-    lowerBone.position.set(0.2 * direction, 0, -0.01);
+    lowerBone.position.set(0.21 * direction, 0, -0.01);
     upperBone.add(lowerBone);
     const lowerBoneIdx = addBone(lowerBone);
 
-    const geometry = createSphereCylinder({
-      radiusTop: 0.15 / 2,
-      radiusBottom: 0.15 / 2,
-      height: 0.5,
-      sphereTop: true,
-      sphereBottom: true,
-    });
+    // Slimmer puffer sleeve with 5 subtle 3D quilted ridges along height = 0.48
+    const armHeight = 0.48;
+    const armPoints: THREE.Vector2[] = [];
+    const capSegs = 8;
+    const rWrist = 0.072;
+    const rShoulder = 0.082;
+    for (let i = 0; i <= capSegs; i++) {
+      const theta = (Math.PI / 2) * (i / capSegs) - Math.PI / 2;
+      armPoints.push(
+        new THREE.Vector2(Math.max(0.0001, rWrist * Math.cos(theta)), rWrist + rWrist * Math.sin(theta))
+      );
+    }
+    const midStart = rWrist;
+    const midEnd = armHeight - rShoulder;
+    const midSteps = 32;
+    for (let i = 1; i < midSteps; i++) {
+      const t = i / midSteps;
+      const y = midStart + (midEnd - midStart) * t;
+      const baseR = rWrist + (rShoulder - rWrist) * t;
+      const puff = 0.006 * Math.abs(Math.sin(t * 5 * Math.PI));
+      armPoints.push(new THREE.Vector2(baseR + puff, y));
+    }
+    for (let i = 0; i <= capSegs; i++) {
+      const theta = (Math.PI / 2) * (i / capSegs);
+      armPoints.push(
+        new THREE.Vector2(
+          Math.max(0.0001, rShoulder * Math.cos(theta)),
+          midEnd + rShoulder * Math.sin(theta)
+        )
+      );
+    }
+    const geometry = createLatheFromProfile(armPoints, 48);
     geometry.rotateZ(direction * (Math.PI / 2));
 
     // skinIndices と skinWeights を設定
@@ -683,17 +798,14 @@ export function buildCharacterModel({
     const position = geometry.attributes.position;
     for (let i = 0; i < vertexCount; i++) {
       const x = position.getX(i) * direction;
-      const edge0 = -0.5;
-      const edge1 = -0.3;
-      const edge2 = 0.0;
 
-      if (x < edge1) {
+      if (x < -0.32) {
         skinIndices.push(shoulderBoneIdx, upperBoneIdx, 0, 0);
-        const weight = smoothstep(edge0, edge1, x);
+        const weight = smoothstep(-0.48, -0.38, x);
         skinWeights.push(1 - weight, weight, 0, 0);
       } else {
         skinIndices.push(upperBoneIdx, lowerBoneIdx, 0, 0);
-        const weight = smoothstep(edge1, edge2, x);
+        const weight = smoothstep(-0.26, -0.16, x);
         skinWeights.push(1 - weight, weight, 0, 0);
       }
     }
@@ -708,7 +820,7 @@ export function buildCharacterModel({
     );
 
     const material = useStandardMaterial
-      ? new THREE.MeshLambertMaterial({ map: sleeveTexture })
+      ? new THREE.MeshStandardMaterial({ map: sleeveTexture, roughness: 0.58, metalness: 0.08 })
       : new THREE.MeshBasicMaterial({ map: sleeveTexture });
 
     return {
@@ -716,7 +828,7 @@ export function buildCharacterModel({
         `${namePrefix}Arm`,
         geometry,
         material,
-        new THREE.Vector3(0.6 * direction, 0.2, 0)
+        new THREE.Vector3(0.56 * direction, 0.14, 0)
       ),
       shoulderBone,
       upperBone,
@@ -729,7 +841,7 @@ export function buildCharacterModel({
     const color = 0xffdca6;
     const bone = new THREE.Bone();
     bone.name = `${namePrefix}Hand`;
-    bone.position.set(direction * 0.3, 0, 0.01);
+    bone.position.set(direction * 0.21, 0, 0.01);
     const boneIdx = addBone(bone);
 
     const fingerDefs: Array<{
@@ -815,7 +927,7 @@ export function buildCharacterModel({
       }
     }
 
-    const geometry = new THREE.SphereGeometry(0.1, 16);
+    const geometry = new THREE.SphereGeometry(0.08, 16);
 
     // skinIndices と skinWeights を設定
     const skinIndices: number[] = [];
@@ -836,7 +948,7 @@ export function buildCharacterModel({
     );
 
     const material = useStandardMaterial
-      ? new THREE.MeshLambertMaterial({ color })
+      ? new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.02 })
       : new THREE.MeshBasicMaterial({ color });
 
     return {
@@ -844,7 +956,7 @@ export function buildCharacterModel({
         `${namePrefix}Hand`,
         geometry,
         material,
-        new THREE.Vector3(0.1 * direction, 0, 0)
+        new THREE.Vector3(0.05 * direction, 0, 0)
       ),
       bone,
     };
@@ -855,19 +967,19 @@ export function buildCharacterModel({
 
     const upperLegBone = new THREE.Bone();
     upperLegBone.name = `${namePrefix}UpperLeg`;
-    upperLegBone.position.set(0.15 * direction, -0.05, 0);
+    upperLegBone.position.set(0.095 * direction, -0.02, 0);
     const upperLegBoneIdx = addBone(upperLegBone);
 
     const lowerLegBone = new THREE.Bone();
     lowerLegBone.name = `${namePrefix}LowerLeg`;
-    lowerLegBone.position.set(0, -0.3, 0.01);
+    lowerLegBone.position.set(0, -0.21, 0.01);
     upperLegBone.add(lowerLegBone);
     const lowerLegBoneIdx = addBone(lowerLegBone);
 
     const geometry = createSphereCylinder({
-      radiusTop: 0.15 / 2,
-      radiusBottom: 0.15 / 2,
-      height: 0.5,
+      radiusTop: 0.088,
+      radiusBottom: 0.074,
+      height: 0.46,
       sphereTop: true,
       sphereBottom: false,
     });
@@ -880,8 +992,8 @@ export function buildCharacterModel({
       skinIndices.push(upperLegBoneIdx, lowerLegBoneIdx, 0, 0);
 
       const y = position.getY(i);
-      const threshold = 0.15;
-      const centerY = 0.25;
+      const threshold = 0.07;
+      const centerY = 0.21;
       const edge0 = centerY - threshold;
       const edge1 = centerY + threshold;
 
@@ -896,10 +1008,10 @@ export function buildCharacterModel({
       "skinWeight",
       new THREE.Float32BufferAttribute(skinWeights, 4)
     );
-    geometry.translate(0, 0.05, 0);
+    geometry.translate(0, 0.03, 0);
 
     const bodyMaterial = useStandardMaterial
-      ? new THREE.MeshLambertMaterial({ map: jeansTexture })
+      ? new THREE.MeshStandardMaterial({ map: jeansTexture, roughness: 0.85, metalness: 0.02 })
       : new THREE.MeshBasicMaterial({ map: jeansTexture });
 
     return {
@@ -907,7 +1019,7 @@ export function buildCharacterModel({
         `${namePrefix}Leg`,
         geometry,
         bodyMaterial,
-        new THREE.Vector3(0.15 * direction, -0.9, 0)
+        new THREE.Vector3(0.095 * direction, -0.74, 0)
       ),
       upperLegBone,
       lowerLegBone,
@@ -915,96 +1027,68 @@ export function buildCharacterModel({
   }
 
   function createFoot(namePrefix: "left" | "right") {
-    const direction = { left: 1, right: -1 }[namePrefix];
-
     const bone = new THREE.Bone();
     bone.name = `${namePrefix}Foot`;
-    bone.position.set(0, -0.3, -0.01);
+    bone.position.set(0, -0.21, -0.01);
     const boneIdx = addBone(bone);
 
-    const geometry = new THREE.BoxGeometry(0.2, 0.1, 0.3, 2, 2, 4);
+    // Rounded plump slip-on Mii sneaker built from subdivided SphereGeometry
+    const geometry = new THREE.SphereGeometry(0.10, 24, 18);
 
     const posAttr = geometry.attributes.position;
     const uvAttr = geometry.attributes.uv;
 
-    // 1. Map UVs based on face projections
     if (posAttr && uvAttr) {
-      for (let i = 0; i < posAttr.count; i++) {
-        const x = posAttr.getX(i);
-        const y = posAttr.getY(i);
-        const z = posAttr.getZ(i);
-
-        let u = 0.5;
-        let v = 0.5;
-
-        const eps = 0.001;
-        if (Math.abs(y - 0.05) < eps) {
-          // Top (+Y) - Laces/Upper
-          u = 0.1 + ((x + 0.1) / 0.2) * 0.8;
-          v = 0.45 + ((z + 0.15) / 0.3) * 0.35;
-        } else if (Math.abs(y + 0.05) < eps) {
-          // Bottom (-Y) - Sole
-          u = (x + 0.1) / 0.2;
-          v = ((z + 0.15) / 0.3) * 0.28;
-        } else if (Math.abs(z - 0.15) < eps) {
-          // Front (+Z) - Toe cap
-          u = 0.1 + ((x + 0.1) / 0.2) * 0.8;
-          v = ((y + 0.05) / 0.1) * 0.35;
-        } else if (Math.abs(z + 0.15) < eps) {
-          // Back (-Z) - Heel/Collar
-          u = 0.1 + ((x + 0.1) / 0.2) * 0.8;
-          v = ((y + 0.05) / 0.1) * 0.8;
-        } else if (Math.abs(x - 0.1) < eps) {
-          // Right (+X) - Side canvas
-          u = (z + 0.15) / 0.3;
-          v = ((y + 0.05) / 0.1) * 0.8;
-        } else if (Math.abs(x + 0.1) < eps) {
-          // Left (-X) - Side canvas
-          u = (z + 0.15) / 0.3;
-          v = ((y + 0.05) / 0.1) * 0.8;
-        }
-
-        uvAttr.setXY(i, u, v);
-      }
-      uvAttr.needsUpdate = true;
-    }
-
-    // 2. Apply organic/tapered deformations to the vertices to create a sneaker shape
-    if (posAttr) {
       for (let i = 0; i < posAttr.count; i++) {
         let x = posAttr.getX(i);
         let y = posAttr.getY(i);
         let z = posAttr.getZ(i);
 
-        // Toe taper (narrower front)
-        if (z > 0) {
-          const taperX = 1.0 - (z / 0.15) * 0.4;
-          x *= taperX;
+        const nx = x / 0.10;
+        const ny = y / 0.10;
+        const nz = z / 0.10;
 
-          // Curve sole upwards (toe spring)
-          if (y < 0.02) {
-            y += Math.pow(z / 0.15, 2.0) * 0.018;
-          }
+        // Flatten bottom sole
+        if (ny < -0.25) {
+          y = -0.045 + (y + 0.025) * 0.18;
         }
 
-        // Heel rounding
-        if (z < 0) {
-          const taperHeel = 1.0 - (Math.abs(z) / 0.15) * 0.15;
-          x *= taperHeel;
+        // Stretch into compact, slightly slimmer sneaker proportions
+        x *= 0.78;
+        y *= 0.92;
+        z *= 1.22;
+
+        // Gentle rounded toe taper
+        if (nz > 0) {
+          x *= 1.0 - Math.pow(nz, 1.5) * 0.18;
         }
 
-        // Slope collar down to toe cap
-        if (y > 0) {
-          if (z < -0.05) {
-            y += 0.015; // heel collar
-          } else if (z > 0.02) {
-            y -= (z - 0.02) * 0.35; // slope to toe cap
-          }
+        // Slope toe dome & lift heel collar slightly
+        if (nz > 0.1 && ny > -0.2) {
+          y -= Math.pow(nz - 0.1, 1.3) * 0.022 * Math.max(0, ny + 0.2);
+        } else if (nz < -0.3 && ny > 0.2) {
+          y += 0.01;
+        }
+
+        // Subtle toe spring
+        if (nz > 0.3 && ny < -0.2) {
+          y += Math.pow((nz - 0.3) / 0.7, 2) * 0.01;
         }
 
         posAttr.setXYZ(i, x, y, z);
+
+        // Map UVs: sole at bottom (v=0.08), ankle collar at top (v=0.88), cream upper in middle (v=0.5)
+        const u = 0.5 + 0.45 * nx;
+        let v = 0.5;
+        if (y < -0.024) {
+          v = 0.08;
+        } else if (nz < -0.05 && ny > 0.35) {
+          v = 0.88;
+        }
+        uvAttr.setXY(i, u, v);
       }
       posAttr.needsUpdate = true;
+      uvAttr.needsUpdate = true;
     }
     geometry.computeVertexNormals();
 
@@ -1025,7 +1109,7 @@ export function buildCharacterModel({
     );
 
     const material = useStandardMaterial
-      ? new THREE.MeshLambertMaterial({ map: sneakerTexture })
+      ? new THREE.MeshStandardMaterial({ map: sneakerTexture, roughness: 0.78, metalness: 0.02 })
       : new THREE.MeshBasicMaterial({ map: sneakerTexture });
 
     return {
@@ -1033,16 +1117,13 @@ export function buildCharacterModel({
         `${namePrefix}Foot`,
         geometry,
         material,
-        new THREE.Vector3(0, 0, 0.05)
+        new THREE.Vector3(0, 0.01, 0.04)
       ),
       bone,
     };
   }
 
   function createHead() {
-    // 複数の表情テクスチャを作成
-
-    // テクスチャアトラス生成: 上半分=normal, 下半分=aa
     const atlasTexture = new THREE.CanvasTexture(createFaceTextureAtlasCanvas());
     atlasTexture.colorSpace = THREE.SRGBColorSpace;
     atlasTexture.flipY = false;
@@ -1050,75 +1131,60 @@ export function buildCharacterModel({
     atlasTexture.minFilter = THREE.LinearMipmapLinearFilter;
     atlasTexture.generateMipmaps = true;
 
-    const atlasTexture2 = new THREE.Texture(
-      (() => {
-        const c = createFaceTextureAtlasCanvas();
-        const g = c.getContext("2d")!;
-        g.fillStyle = "magenta";
-        g.fillRect(0, 0, c.width, c.height);
-        return c;
-      })()
-    );
-    atlasTexture2.flipY = false;
-    atlasTexture2.magFilter = THREE.LinearFilter;
-    atlasTexture2.minFilter = THREE.LinearMipmapLinearFilter;
-    atlasTexture2.generateMipmaps = true;
-
-
-
     const bone = new THREE.Bone();
     bone.name = "head";
-    bone.position.set(0, 0.05, 0);
+    bone.position.set(0, 0.06, 0);
     const boneIdx = addBone(bone);
 
-    const geometry = new THREE.SphereGeometry(0.36, 64, 64);
-    
-    // Apply egg-shaped taper (narrower chin at bottom, wider forehead at top)
+    const headRadius = 0.38;
+    const geometry = new THREE.SphereGeometry(headRadius, 64, 64);
+
+    // Sleek vertical Mii oval with gentle chin taper (height/width ~ 1.19)
     const positionAttr = geometry.attributes.position;
     for (let i = 0; i < positionAttr.count; i++) {
       const x = positionAttr.getX(i);
       const y = positionAttr.getY(i);
       const z = positionAttr.getZ(i);
-      const normalizedY = y / 0.36; // Range ~[-1, 1]
-      const factor = 1.0 + normalizedY * 0.08; // narrower chin, wider forehead
-      positionAttr.setXYZ(i, x * factor, y, z * factor);
+      const normalizedY = y / headRadius;
+      const jawTaper = normalizedY < 0
+        ? 1.0 + normalizedY * 0.085
+        : 1.0 + normalizedY * 0.025;
+      positionAttr.setXYZ(
+        i,
+        x * jawTaper * 0.93,
+        y * 1.11,
+        z * jawTaper * 0.94
+      );
     }
     positionAttr.needsUpdate = true;
     geometry.computeVertexNormals();
 
-    geometry.scale(1.0, 1.04, 0.98);
     geometry.rotateY((Math.PI / 2) * 3);
 
     for (let i = 0; i < geometry.attributes.uv.count; i++) {
       const u = geometry.attributes.uv.getX(i);
       const v = geometry.attributes.uv.getY(i);
-      // 1 - vでflipY=falseに対応
-      // さらにテクスチャ数で割ることで一部テクスチャを使う
       geometry.attributes.uv.setXY(i, u, (1 - v) / TextureKinds.length);
     }
     geometry.attributes.uv.needsUpdate = true;
 
-    // 頂点を分類
+    // Classify vertices for mouth and eyes
     const uv = geometry.attributes.uv;
     const mouthVertexIndices: number[] = [];
     const leftEyeVertexIndices: number[] = [];
     const rightEyeVertexIndices: number[] = [];
     const pos = geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
       const z = pos.getZ(i);
-
       const u = uv.getX(i);
       const v = uv.getY(i);
-
       const vOriginal = v * TextureKinds.length;
 
-      if (y < -0.1 && y > -0.3 && z > 0.1 && Math.abs(x) < 0.15) {
+      if (z > 0.1 && 0.41 < u && u < 0.59 && 0.65 < vOriginal && vOriginal < 0.78) {
         mouthVertexIndices.push(i);
-      } else if (0.38 < u && u < 0.49 && 0.54 < vOriginal && vOriginal < 0.62) {
+      } else if (0.36 < u && u < 0.49 && 0.49 < vOriginal && vOriginal < 0.60) {
         rightEyeVertexIndices.push(i);
-      } else if (0.51 < u && u < 0.62 && 0.54 < vOriginal && vOriginal < 0.62) {
+      } else if (0.51 < u && u < 0.64 && 0.49 < vOriginal && vOriginal < 0.60) {
         leftEyeVertexIndices.push(i);
       }
     }
@@ -1229,8 +1295,10 @@ export function buildCharacterModel({
 
     const createMat = (name: string) => {
       const mat = useStandardMaterial
-        ? new THREE.MeshLambertMaterial({
+        ? new THREE.MeshStandardMaterial({
             map: atlasTexture.clone(),
+            roughness: 0.85,
+            metalness: 0.0,
           })
         : new THREE.MeshBasicMaterial({
             map: atlasTexture.clone(),
@@ -1255,7 +1323,7 @@ export function buildCharacterModel({
         "head",
         geometry,
         [faceMaterial, mouthMaterial, leftEyeMaterial, rightEyeMaterial],
-        new THREE.Vector3(0, 0.65, 0)
+        new THREE.Vector3(0, 0.56, 0)
       ),
       bone,
       faceMaterial,
@@ -1282,13 +1350,13 @@ export function buildCharacterModel({
 
     const chestBone = new THREE.Bone();
     chestBone.name = "chest";
-    chestBone.position.set(0, 0.2, 0);
+    chestBone.position.set(0, 0.15, 0);
     spineBone.add(chestBone);
     const chestBoneIdx = addBone(chestBone);
 
     const upperChestBone = new THREE.Bone();
     upperChestBone.name = "upperChest";
-    upperChestBone.position.set(0, 0.2, 0);
+    upperChestBone.position.set(0, 0.19, 0);
     chestBone.add(upperChestBone);
     const upperChestBoneIdx = addBone(upperChestBone);
 
@@ -1298,18 +1366,35 @@ export function buildCharacterModel({
     upperChestBone.add(neckBone);
     const neckBoneIdx = addBone(neckBone);
 
-    // 胴体メッシュ
-    const bodyHeight = 0.8;
-    const bodyGeometry = createSphereCylinder({
-      radiusTop: 0.15,
-      radiusBottom: 0.25,
-      height: bodyHeight,
-      sphereTop: true,
-      sphereBottom: true,
-    });
+    // Conical A-line puffer jacket torso tapering from waist up to shoulders
+    const bodyHeight = 0.56;
+    const bodyPoints: THREE.Vector2[] = [];
+    const hemSteps = 8;
+    for (let i = 0; i <= hemSteps; i++) {
+      const t = i / hemSteps;
+      const y = t * 0.04;
+      const r = 0.0001 + 0.21 * Math.sin((t * Math.PI) / 2);
+      bodyPoints.push(new THREE.Vector2(r, y));
+    }
+    const bodySteps = 40;
+    for (let i = 1; i < bodySteps; i++) {
+      const t = i / bodySteps;
+      const y = 0.04 + t * 0.44;
+      const baseR = 0.215 - t * 0.077;
+      const puff = 0.012 * Math.abs(Math.sin(t * 5 * Math.PI));
+      bodyPoints.push(new THREE.Vector2(baseR + puff, y));
+    }
+    const shoulderSteps = 8;
+    for (let i = 0; i <= shoulderSteps; i++) {
+      const t = i / shoulderSteps;
+      const y = 0.48 + 0.08 * Math.sin((t * Math.PI) / 2);
+      const r = Math.max(0.0001, 0.138 * Math.cos((t * Math.PI) / 2));
+      bodyPoints.push(new THREE.Vector2(r, y));
+    }
+    const bodyGeometry = createLatheFromProfile(bodyPoints, 48);
+    bodyGeometry.scale(1.06, 1.0, 0.84);
 
-    const bodyOffsetY = -0.5;
-    // TODO: ルートなのでtranslateなしで配置するのめんどくさい
+    const bodyOffsetY = -0.3;
     bodyGeometry.translate(0, bodyOffsetY, 0);
 
     const vertexCount = bodyGeometry.attributes.position.count;
@@ -1320,8 +1405,8 @@ export function buildCharacterModel({
       const y = position.getY(i);
 
       const edge0 = bodyOffsetY;
-      const edge1 = bodyOffsetY + bodyHeight * 0.1;
-      const edge2 = bodyOffsetY + bodyHeight * 0.4;
+      const edge1 = bodyOffsetY + bodyHeight * 0.18;
+      const edge2 = bodyOffsetY + bodyHeight * 0.45;
       const edge3 = bodyOffsetY + bodyHeight * 0.8;
       const edge4 = bodyOffsetY + bodyHeight;
       if (y < edge1) {
@@ -1353,7 +1438,7 @@ export function buildCharacterModel({
     );
 
     const bodyMaterial = useStandardMaterial
-      ? new THREE.MeshLambertMaterial({ map: jacketTexture })
+      ? new THREE.MeshStandardMaterial({ map: jacketTexture, roughness: 0.58, metalness: 0.08 })
       : new THREE.MeshBasicMaterial({ map: jacketTexture });
 
     return {
@@ -1361,7 +1446,7 @@ export function buildCharacterModel({
         "body",
         bodyGeometry,
         bodyMaterial,
-        new THREE.Vector3(0, -0.05, 0)
+        new THREE.Vector3(0, 0, 0)
       ),
       neckBone,
       upperChestBone,
