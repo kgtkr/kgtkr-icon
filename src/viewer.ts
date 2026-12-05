@@ -39,6 +39,7 @@ export class ThreeViewer {
   private vrm: VRM | null = null;
   private gltfVrmScene: THREE.Group | null = null;
   private downloadUrl: string | null = null;
+  private isVRMExported: boolean = false;
 
   private gearBackgroundTexture: THREE.CanvasTexture | null = null;
 
@@ -94,13 +95,10 @@ export class ThreeViewer {
 
     // Characters
     // 1. Exporter character (unlit)
-    this.exporterCharacter = buildCharacterModel({ useStandardMaterial: false });
-    this.exporterCharacter.model.position.set(0, 1, 0);
-    this.exporterCharacter.model.add(this.exporterCharacter.body.hipsBone);
-    this.exporterCharacter.model.updateMatrixWorld(true);
-    for (const m of this.exporterCharacter.meshes) {
-      m.bind(this.exporterCharacter.skeleton);
-    }
+    this.exporterCharacter = buildCharacterModel({
+      useStandardMaterial: false,
+      position: new THREE.Vector3(0, 1, 0),
+    });
     this.scene.add(this.exporterCharacter.model);
 
     // Helpers
@@ -110,13 +108,10 @@ export class ThreeViewer {
     this.scene.add(this.skeletonHelper);
 
     // 2. Icon character (lit)
-    this.iconCharacter = buildCharacterModel({ useStandardMaterial: true });
-    this.iconCharacter.model.position.set(0, 1, 0);
-    this.iconCharacter.model.add(this.iconCharacter.body.hipsBone);
-    this.iconCharacter.model.updateMatrixWorld(true);
-    for (const m of this.iconCharacter.meshes) {
-      m.bind(this.iconCharacter.skeleton);
-    }
+    this.iconCharacter = buildCharacterModel({
+      useStandardMaterial: true,
+      position: new THREE.Vector3(0, 1, 0),
+    });
     this.scene.add(this.iconCharacter.model);
     this.iconCharacter.model.visible = false;
 
@@ -134,6 +129,7 @@ export class ThreeViewer {
     exporter.register((parser) => {
       let nodeCount = 0;
       const meshToNodeIndex = new Map<string, number>();
+      const boneNameToNodeIndex = new Map<string, number>();
       let materialCount = 0;
       const materialToIndex = new Map<string, number>();
 
@@ -141,6 +137,8 @@ export class ThreeViewer {
         writeNode: (obj) => {
           if (obj instanceof THREE.Mesh) {
             meshToNodeIndex.set(obj.name, nodeCount);
+          } else if (obj instanceof THREE.Bone && obj.name) {
+            boneNameToNodeIndex.set(obj.name, nodeCount);
           }
           nodeCount++;
         },
@@ -151,12 +149,6 @@ export class ThreeViewer {
         afterParse: () => {
           parser.extensionsUsed["VRMC_vrm"] = true;
           const gltf = (parser as any).json;
-          const nodeNameToIndex = new Map<string, number>();
-          gltf.nodes.forEach((node: any, index: number) => {
-            if (node.name) {
-              nodeNameToIndex.set(node.name, index);
-            }
-          });
 
           const boneNames = [
             "hips", "spine", "chest", "upperChest", "neck", "head",
@@ -167,7 +159,7 @@ export class ThreeViewer {
           ];
           const humanBones: any = {};
           boneNames.forEach((boneName) => {
-            const nodeIndex = nodeNameToIndex.get(boneName);
+            const nodeIndex = boneNameToNodeIndex.get(boneName);
             if (nodeIndex !== undefined) {
               humanBones[boneName] = { node: nodeIndex };
             }
@@ -306,6 +298,7 @@ export class ThreeViewer {
     exporter.parse(
       this.exporterCharacter.model,
       async (blb: any) => {
+        this.isVRMExported = true;
         const blob = new Blob([blb], { type: "application/octet-stream" });
         this.downloadUrl = URL.createObjectURL(blob);
 
@@ -333,7 +326,7 @@ export class ThreeViewer {
         );
       },
       (error) => console.error("An error occurred during export:", error),
-      { binary: true, includeCustomExtensions: true }
+      { binary: true, trs: true, includeCustomExtensions: true }
     );
   }
 
@@ -449,24 +442,26 @@ export class ThreeViewer {
         this.vrm.expressionManager!.setValue("blinkRight", isBlinkRight ? 1 : 0);
       }
 
-      // Exporter sway
-      const headB = this.exporterCharacter.head.bone;
-      const armL = this.exporterCharacter.armL;
-      const armR = this.exporterCharacter.armR;
-      const hips = this.exporterCharacter.body.hipsBone;
-      const legL = this.exporterCharacter.legL;
-      const legR = this.exporterCharacter.legR;
+      // Exporter sway (only after VRM export finishes so T-pose stays intact during parse)
+      if (this.isVRMExported) {
+        const headB = this.exporterCharacter.head.bone;
+        const armL = this.exporterCharacter.armL;
+        const armR = this.exporterCharacter.armR;
+        const hips = this.exporterCharacter.body.hipsBone;
+        const legL = this.exporterCharacter.legL;
+        const legR = this.exporterCharacter.legR;
 
-      headB.rotation.z = Math.sin(t + 1.5) * 0.3;
-      armL.upperBone.rotation.z = -Math.abs(Math.sin(t)) * 0.7;
-      armR.upperBone.rotation.z = Math.abs(Math.sin(t)) * 0.7;
-      armL.lowerBone.rotation.z = -Math.abs(Math.sin(t)) * 0.7;
-      armR.lowerBone.rotation.z = Math.abs(Math.sin(t)) * 0.7;
-      hips.rotation.z = Math.sin(t + 2) * 0.3;
-      legL.upperLegBone.rotation.x = Math.sin(t * 3) * 0.5;
-      legR.upperLegBone.rotation.x = Math.sin(t * 3 + 1) * 0.5;
-      legL.lowerLegBone.rotation.x = Math.sin(t * 3) * 0.5;
-      legR.lowerLegBone.rotation.x = Math.sin(t * 3 + 1) * 0.5;
+        headB.rotation.z = Math.sin(t + 1.5) * 0.3;
+        armL.upperBone.rotation.z = -Math.abs(Math.sin(t)) * 0.7;
+        armR.upperBone.rotation.z = Math.abs(Math.sin(t)) * 0.7;
+        armL.lowerBone.rotation.z = -Math.abs(Math.sin(t)) * 0.7;
+        armR.lowerBone.rotation.z = Math.abs(Math.sin(t)) * 0.7;
+        hips.rotation.z = Math.sin(t + 2) * 0.3;
+        legL.upperLegBone.rotation.x = Math.sin(t * 3) * 0.5;
+        legR.upperLegBone.rotation.x = Math.sin(t * 3 + 1) * 0.5;
+        legL.lowerLegBone.rotation.x = Math.sin(t * 3) * 0.5;
+        legR.lowerLegBone.rotation.x = Math.sin(t * 3 + 1) * 0.5;
+      }
     } else if (this.currentView === "icon") {
       if (this.isBoneAnimating) {
         const headB = this.iconCharacter.head.bone;

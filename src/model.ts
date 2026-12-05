@@ -64,7 +64,7 @@ export class Part {
           return mesh;
         })()
       : new THREE.Mesh(this.geometry, this.material);
-    mesh.name = this.name;
+    mesh.name = `${this.name}_mesh`;
     if (this.name === "head") {
       mesh.castShadow = true;
       mesh.receiveShadow = false;
@@ -72,7 +72,7 @@ export class Part {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
     }
-    group.name = this.name;
+    group.name = `${this.name}_group`;
     group.add(mesh);
 
     for (const child of this.children) {
@@ -584,7 +584,8 @@ export function createFaceTextureAtlasCanvas() {
 
 export function buildCharacterModel({
   useStandardMaterial = false,
-}: { useStandardMaterial?: boolean } = {}) {
+  position,
+}: { useStandardMaterial?: boolean; position?: THREE.Vector3 } = {}) {
   const bones: THREE.Bone[] = [];
 
   const jacketTexture = new THREE.CanvasTexture(createJacketCanvas());
@@ -632,7 +633,7 @@ export function buildCharacterModel({
 
     const lowerBone = new THREE.Bone();
     lowerBone.name = `${namePrefix}LowerArm`;
-    lowerBone.position.x = 0.2 * direction;
+    lowerBone.position.set(0.2 * direction, 0, -0.01);
     upperBone.add(lowerBone);
     const lowerBoneIdx = addBone(lowerBone);
 
@@ -1257,12 +1258,12 @@ export function buildCharacterModel({
     };
   }
 
+  const body = createBody();
   const head = createHead();
   const armL = createArm("left");
   const armR = createArm("right");
   const handL = createHand("left");
   const handR = createHand("right");
-  const body = createBody();
 
   body.part.add(head.part);
   body.neckBone.add(head.bone);
@@ -1299,6 +1300,9 @@ export function buildCharacterModel({
 
   const meshes: THREE.SkinnedMesh[] = [];
   const model = body.part.build(meshes);
+  if (position) {
+    model.position.copy(position);
+  }
   console.log(model);
 
   if (enableBone) {
