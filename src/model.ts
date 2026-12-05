@@ -44,10 +44,7 @@ export class Part {
     this.children.push(part);
   }
 
-  build(meshes: THREE.SkinnedMesh[]): THREE.Group {
-    const group = new THREE.Group();
-    group.position.copy(this.position);
-
+  private createMesh(meshes: THREE.SkinnedMesh[]): THREE.Mesh {
     const mesh = enableBone
       ? (() => {
           const mesh = new THREE.SkinnedMesh(this.geometry, this.material);
@@ -72,6 +69,14 @@ export class Part {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
     }
+    return mesh;
+  }
+
+  build(meshes: THREE.SkinnedMesh[]): THREE.Group {
+    const group = new THREE.Group();
+    group.position.copy(this.position);
+
+    const mesh = this.createMesh(meshes);
     group.name = `${this.name}_group`;
     group.add(mesh);
 
@@ -81,6 +86,26 @@ export class Part {
     }
 
     return group;
+  }
+
+  buildFlat(
+    meshes: THREE.SkinnedMesh[],
+    parentOffset: THREE.Vector3,
+    targetGroup: THREE.Group,
+    ignoreOwnPosition = false
+  ): void {
+    const offset = ignoreOwnPosition
+      ? parentOffset.clone()
+      : parentOffset.clone().add(this.position);
+
+    this.geometry.translate(offset.x, offset.y, offset.z);
+
+    const mesh = this.createMesh(meshes);
+    targetGroup.add(mesh);
+
+    for (const child of this.children) {
+      child.buildFlat(meshes, offset, targetGroup, false);
+    }
   }
 }
 
@@ -585,7 +610,12 @@ export function createFaceTextureAtlasCanvas() {
 export function buildCharacterModel({
   useStandardMaterial = false,
   position,
-}: { useStandardMaterial?: boolean; position?: THREE.Vector3 } = {}) {
+  normalizeRoot = false,
+}: {
+  useStandardMaterial?: boolean;
+  position?: THREE.Vector3;
+  normalizeRoot?: boolean;
+} = {}) {
   const bones: THREE.Bone[] = [];
 
   const jacketTexture = new THREE.CanvasTexture(createJacketCanvas());
@@ -701,6 +731,89 @@ export function buildCharacterModel({
     bone.name = `${namePrefix}Hand`;
     bone.position.set(direction * 0.3, 0, 0.01);
     const boneIdx = addBone(bone);
+
+    const fingerDefs: Array<{
+      names: [string, string, string];
+      offsets: [
+        [number, number, number],
+        [number, number, number],
+        [number, number, number]
+      ];
+    }> = [
+      {
+        names: [
+          `${namePrefix}ThumbMetacarpal`,
+          `${namePrefix}ThumbProximal`,
+          `${namePrefix}ThumbDistal`,
+        ],
+        offsets: [
+          [0.002 * direction, -0.01, 0.016],
+          [0.033 * direction, -0.003, 0.033],
+          [0.021 * direction, -0.002, 0.019],
+        ],
+      },
+      {
+        names: [
+          `${namePrefix}IndexProximal`,
+          `${namePrefix}IndexIntermediate`,
+          `${namePrefix}IndexDistal`,
+        ],
+        offsets: [
+          [0.064 * direction, 0.006, 0.025],
+          [0.033 * direction, 0, 0.002],
+          [0.02 * direction, 0, 0.001],
+        ],
+      },
+      {
+        names: [
+          `${namePrefix}MiddleProximal`,
+          `${namePrefix}MiddleIntermediate`,
+          `${namePrefix}MiddleDistal`,
+        ],
+        offsets: [
+          [0.066 * direction, 0.007, 0.008],
+          [0.037 * direction, 0, 0.003],
+          [0.023 * direction, 0, 0.001],
+        ],
+      },
+      {
+        names: [
+          `${namePrefix}RingProximal`,
+          `${namePrefix}RingIntermediate`,
+          `${namePrefix}RingDistal`,
+        ],
+        offsets: [
+          [0.067 * direction, 0.007, -0.008],
+          [0.034 * direction, 0, 0.002],
+          [0.02 * direction, 0, 0.001],
+        ],
+      },
+      {
+        names: [
+          `${namePrefix}LittleProximal`,
+          `${namePrefix}LittleIntermediate`,
+          `${namePrefix}LittleDistal`,
+        ],
+        offsets: [
+          [0.063 * direction, 0.007, -0.024],
+          [0.031 * direction, 0, 0.002],
+          [0.018 * direction, 0, 0.001],
+        ],
+      },
+    ];
+
+    for (const finger of fingerDefs) {
+      let parentBone: THREE.Bone = bone;
+      for (let i = 0; i < 3; i++) {
+        const fBone = new THREE.Bone();
+        fBone.name = finger.names[i];
+        const [ox, oy, oz] = finger.offsets[i];
+        fBone.position.set(ox, oy, oz);
+        parentBone.add(fBone);
+        addBone(fBone);
+        parentBone = fBone;
+      }
+    }
 
     const geometry = new THREE.SphereGeometry(0.1, 16);
 
@@ -1158,7 +1271,7 @@ export function buildCharacterModel({
   function createBody() {
     const hipsBone = new THREE.Bone();
     hipsBone.name = "hips";
-    hipsBone.position.set(0, -0.3, 0);
+    hipsBone.position.set(0, normalizeRoot ? 0.7 : -0.3, 0);
     const hipsBoneIdx = addBone(hipsBone);
 
     const spineBone = new THREE.Bone();
@@ -1299,9 +1412,16 @@ export function buildCharacterModel({
   console.log(body.part);
 
   const meshes: THREE.SkinnedMesh[] = [];
-  const model = body.part.build(meshes);
-  if (position) {
-    model.position.copy(position);
+  let model: THREE.Group;
+  if (normalizeRoot) {
+    model = new THREE.Group();
+    model.name = "Root";
+    body.part.buildFlat(meshes, new THREE.Vector3(0, 1.0, 0), model, true);
+  } else {
+    model = body.part.build(meshes);
+    if (position) {
+      model.position.copy(position);
+    }
   }
   console.log(model);
 

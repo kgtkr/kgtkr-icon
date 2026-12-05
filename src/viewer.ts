@@ -97,7 +97,7 @@ export class ThreeViewer {
     // 1. Exporter character (unlit)
     this.exporterCharacter = buildCharacterModel({
       useStandardMaterial: false,
-      position: new THREE.Vector3(0, 1, 0),
+      normalizeRoot: true,
     });
     this.scene.add(this.exporterCharacter.model);
 
@@ -156,6 +156,16 @@ export class ThreeViewer {
             "rightUpperLeg", "rightLowerLeg", "rightFoot",
             "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand",
             "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
+            "leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal",
+            "leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal",
+            "leftMiddleProximal", "leftMiddleIntermediate", "leftMiddleDistal",
+            "leftRingProximal", "leftRingIntermediate", "leftRingDistal",
+            "leftLittleProximal", "leftLittleIntermediate", "leftLittleDistal",
+            "rightThumbMetacarpal", "rightThumbProximal", "rightThumbDistal",
+            "rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal",
+            "rightMiddleProximal", "rightMiddleIntermediate", "rightMiddleDistal",
+            "rightRingProximal", "rightRingIntermediate", "rightRingDistal",
+            "rightLittleProximal", "rightLittleIntermediate", "rightLittleDistal",
           ];
           const humanBones: any = {};
           boneNames.forEach((boneName) => {
