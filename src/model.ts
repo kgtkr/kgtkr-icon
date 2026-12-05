@@ -170,8 +170,19 @@ export function createSphereCylinder({
     points.push(new THREE.Vector2(radiusBottom, 0));
   }
 
-  // 2. Top sphere cap
+  // 2. Intermediate cylinder rings for smooth joint bending (e.g. knees)
   const topStartY = bottomHeight + cylinderHeight;
+  const cylinderSteps = 16;
+  if (cylinderHeight > 0) {
+    for (let i = 1; i < cylinderSteps; i++) {
+      const t = i / cylinderSteps;
+      const r = radiusBottom + (radiusTop - radiusBottom) * t;
+      const y = bottomHeight + cylinderHeight * t;
+      points.push(new THREE.Vector2(r, y));
+    }
+  }
+
+  // 3. Top sphere cap
   if (sphereTop && topHeight > 0) {
     for (let i = 0; i <= segments; i++) {
       const theta = (Math.PI / 2) * (i / segments);
@@ -274,22 +285,22 @@ export function createJacketCanvas() {
 
   const cx = 256;
 
-  // Slim dark zipper tape
+  // Slim dark zipper tape starting below the open V-collar (y = 165..512)
   ctx.fillStyle = "#18181c";
-  ctx.fillRect(cx - 5, 95, 10, 417);
+  ctx.fillRect(cx - 5, 165, 10, 347);
 
   // Fine silver zipper center track
   ctx.strokeStyle = "#b4b9c4";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(cx, 95);
+  ctx.moveTo(cx, 165);
   ctx.lineTo(cx, 512);
   ctx.stroke();
 
   // Delicate alternating silver teeth
   ctx.strokeStyle = "#dfe3ec";
   ctx.lineWidth = 1.5;
-  for (let y = 98; y < 512; y += 5) {
+  for (let y = 168; y < 512; y += 5) {
     const offset = ((y / 5) | 0) % 2 === 0 ? -1 : 1;
     ctx.beginPath();
     ctx.moveTo(cx - 4, y);
@@ -297,35 +308,75 @@ export function createJacketCanvas() {
     ctx.stroke();
   }
 
-  // Small white T-shirt V-neck at top center
+  // White inner T-shirt V-opening extending onto upper chest
   ctx.beginPath();
-  ctx.moveTo(cx - 26, 0);
-  ctx.lineTo(cx + 26, 0);
-  ctx.lineTo(cx, 95);
+  ctx.moveTo(cx - 52, 0);
+  ctx.lineTo(cx - 34, 105);
+  ctx.lineTo(cx, 165);
+  ctx.lineTo(cx + 34, 105);
+  ctx.lineTo(cx + 52, 0);
   ctx.closePath();
-  ctx.fillStyle = "#f4f5f7";
+  ctx.fillStyle = "#f6f7f9";
   ctx.fill();
-  ctx.strokeStyle = "#d0d4de";
+
+  // Subtle crew-neck rib shading on the white inner tee (y = 105..125)
+  const teeRib = ctx.createLinearGradient(0, 102, 0, 128);
+  teeRib.addColorStop(0, "rgba(180, 188, 200, 0.35)");
+  teeRib.addColorStop(0.5, "rgba(255, 255, 255, 0.1)");
+  teeRib.addColorStop(1, "rgba(180, 188, 200, 0.2)");
+  ctx.fillStyle = teeRib;
+  ctx.beginPath();
+  ctx.ellipse(cx, 114, 34, 12, 0, 0, Math.PI);
+  ctx.fill();
+
+  ctx.strokeStyle = "#d4d8e2";
   ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 34, 105);
+  ctx.lineTo(cx, 165);
+  ctx.lineTo(cx + 34, 105);
   ctx.stroke();
 
-  // Dark stand-collar lapels
-  ctx.fillStyle = "#18181c";
+  // Folded-open jacket collar lapels flanking both sides of the white V-opening
+  ctx.fillStyle = "#1a1a1f";
   ctx.beginPath();
-  ctx.moveTo(cx - 42, 0);
-  ctx.lineTo(cx - 26, 0);
-  ctx.lineTo(cx, 95);
-  ctx.lineTo(cx - 14, 95);
+  ctx.moveTo(cx - 52, 0);
+  ctx.lineTo(cx - 72, 75);
+  ctx.lineTo(cx - 24, 165);
+  ctx.lineTo(cx, 165);
+  ctx.lineTo(cx - 34, 105);
   ctx.closePath();
   ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(cx + 42, 0);
-  ctx.lineTo(cx + 26, 0);
-  ctx.lineTo(cx, 95);
-  ctx.lineTo(cx + 14, 95);
+  ctx.moveTo(cx + 52, 0);
+  ctx.lineTo(cx + 72, 75);
+  ctx.lineTo(cx + 24, 165);
+  ctx.lineTo(cx, 165);
+  ctx.lineTo(cx + 34, 105);
   ctx.closePath();
   ctx.fill();
+
+  // Subtle highlight edge along the outer lapel folds
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 52, 0);
+  ctx.lineTo(cx - 72, 75);
+  ctx.lineTo(cx - 24, 165);
+  ctx.moveTo(cx + 52, 0);
+  ctx.lineTo(cx + 72, 75);
+  ctx.lineTo(cx + 24, 165);
+  ctx.stroke();
+
+  // Small metallic zipper pull tab at top of zipper (cx, 165)
+  ctx.fillStyle = "#cfd5e2";
+  ctx.strokeStyle = "#6c7280";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - 4, 162, 8, 13, 2);
+  ctx.fill();
+  ctx.stroke();
 
   return canvas;
 }
@@ -992,8 +1043,8 @@ export function buildCharacterModel({
       skinIndices.push(upperLegBoneIdx, lowerLegBoneIdx, 0, 0);
 
       const y = position.getY(i);
-      const threshold = 0.07;
-      const centerY = 0.21;
+      const threshold = 0.06;
+      const centerY = 0.18;
       const edge0 = centerY - threshold;
       const edge1 = centerY + threshold;
 
@@ -1323,7 +1374,7 @@ export function buildCharacterModel({
         "head",
         geometry,
         [faceMaterial, mouthMaterial, leftEyeMaterial, rightEyeMaterial],
-        new THREE.Vector3(0, 0.56, 0)
+        new THREE.Vector3(0, 0.59, 0)
       ),
       bone,
       faceMaterial,
@@ -1376,19 +1427,27 @@ export function buildCharacterModel({
       const r = 0.0001 + 0.21 * Math.sin((t * Math.PI) / 2);
       bodyPoints.push(new THREE.Vector2(r, y));
     }
-    const bodySteps = 40;
+    const bodySteps = 38;
     for (let i = 1; i < bodySteps; i++) {
       const t = i / bodySteps;
-      const y = 0.04 + t * 0.44;
-      const baseR = 0.215 - t * 0.077;
+      const y = 0.04 + t * 0.42;
+      const baseR = 0.215 - t * 0.075;
       const puff = 0.012 * Math.abs(Math.sin(t * 5 * Math.PI));
       bodyPoints.push(new THREE.Vector2(baseR + puff, y));
     }
-    const shoulderSteps = 8;
-    for (let i = 0; i <= shoulderSteps; i++) {
+    // Subtle raised stand-up collar ridge near y = 0.46..0.52
+    const collarSteps = 8;
+    for (let i = 0; i <= collarSteps; i++) {
+      const t = i / collarSteps;
+      const y = 0.46 + t * 0.06;
+      const r = 0.140 + 0.010 * Math.sin(t * Math.PI);
+      bodyPoints.push(new THREE.Vector2(r, y));
+    }
+    const shoulderSteps = 6;
+    for (let i = 1; i <= shoulderSteps; i++) {
       const t = i / shoulderSteps;
-      const y = 0.48 + 0.08 * Math.sin((t * Math.PI) / 2);
-      const r = Math.max(0.0001, 0.138 * Math.cos((t * Math.PI) / 2));
+      const y = 0.52 + 0.04 * Math.sin((t * Math.PI) / 2);
+      const r = Math.max(0.0001, 0.140 * Math.cos((t * Math.PI) / 2));
       bodyPoints.push(new THREE.Vector2(r, y));
     }
     const bodyGeometry = createLatheFromProfile(bodyPoints, 48);
